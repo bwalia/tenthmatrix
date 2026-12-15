@@ -7,6 +7,7 @@ import { isSample } from '@/utils/text';
 import { articleCard, articleDate } from '@/lib/contentView';
 import JsonLd from '@/app/components/seo/JsonLd';
 import ArticleLayout from '@/app/components/article/ArticleLayout';
+import BlogSidebar from '@/app/components/blog/BlogSidebar';
 import { seoAlternates } from '@/lib/seoCanonical';
 
 export const dynamic = 'force-static';
@@ -76,6 +77,14 @@ export default async function ArticlePage({ params }) {
         image={a.image}
         html={a.content}
         related={{ title: t('article.moreArticles'), items: related }}
+        sidebar={
+          <BlogSidebar
+            type="notes"
+            locale={locale}
+            currentKey={slug}
+            fallback={{ title: a.title, date: articleDate(a), tags: (a.cats || []).map((c) => c?.cat_name) }}
+          />
+        }
       />
       <JsonLd
         data={[

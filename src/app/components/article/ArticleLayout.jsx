@@ -40,6 +40,8 @@ function fmtDate(value, locale) {
  *   after         node below the body (e.g. sources, FAQs)
  *   engagement    { slug } enables like + comments (blog API)
  *   related       { title, items: [ArticleCard props] }
+ *   sidebar       blog-sidebar sections (BlogSidebar) rendered after "On this page"
+ *                 in a sticky <aside>; below the article on narrow screens
  */
 export default async function ArticleLayout({
   locale,
@@ -62,6 +64,7 @@ export default async function ArticleLayout({
   after,
   engagement,
   related,
+  sidebar,
 }) {
   const t = await getTranslations({ locale });
   const prepared = html != null ? prepareArticleHtml(html) : { html: null, headings: [] };
@@ -71,6 +74,7 @@ export default async function ArticleLayout({
   const minutes = readingMinutes || (html ? readTime(html) : null);
   const readLabel = readingLabel || (minutes ? t('common.minRead', { minutes }) : null);
   const hasToc = headings.length >= 2;
+  const hasRail = hasToc || Boolean(sidebar);
 
   return (
     <article className={`tm-article ${s.article}`}>
@@ -119,7 +123,7 @@ export default async function ArticleLayout({
         </div>
       </header>
 
-      <div className={`${s.layout} ${hasToc ? s.withToc : ''}`}>
+      <div className={`${s.layout} ${hasRail ? s.withToc : ''}`}>
         <div className={s.main}>
           {image ? (
             <figure className={s.cover}>
@@ -141,7 +145,18 @@ export default async function ArticleLayout({
           </footer>
           {engagement?.slug ? <CommentBox slug={engagement.slug} /> : null}
         </div>
-        {hasToc ? (
+        {sidebar ? (
+          <aside className={s.sidebar} aria-label={t('archive.sidebar')}>
+            <div className={s.sidebarSticky}>
+              {hasToc ? (
+                <div className={s.sidebarToc}>
+                  <Toc headings={headings} label={t('article.contents')} variant="section" />
+                </div>
+              ) : null}
+              {sidebar}
+            </div>
+          </aside>
+        ) : hasToc ? (
           <aside className={s.rail}>
             <div className={s.railSticky}>
               <Toc headings={headings} label={t('article.contents')} />

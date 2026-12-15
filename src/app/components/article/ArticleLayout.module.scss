@@ -70,7 +70,12 @@
 
 .withToc {
   @include up($bp-lg) {
-    grid-template-columns: minmax(0, 1fr) 240px;
+    // The rail column is reserved up front, so the sidebar never shifts layout.
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: var(--tm-space-12);
+  }
+
+  @include up($bp-xl) {
     gap: var(--tm-space-16);
   }
 }
@@ -119,6 +124,50 @@
 .railSticky {
   position: sticky;
   top: calc(var(--tm-header-h) + var(--tm-space-8));
+}
+
+// Blog sidebar: below the article on narrow screens (its "On this page"
+// section is hidden there — the inline, collapsible copy sits above the body),
+// a sticky, independently scrolling column on desktop.
+.sidebar {
+  min-width: 0;
+  padding-top: var(--tm-space-8);
+  border-top: 1px solid var(--tm-line);
+
+  @include up($bp-lg) {
+    padding-top: 0;
+    border-top: 0;
+  }
+}
+
+.sidebarSticky {
+  @include up($bp-lg) {
+    position: sticky;
+    top: calc(var(--tm-header-h) + var(--tm-space-8));
+    max-height: calc(100vh - var(--tm-header-h) - var(--tm-space-8));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-inline-end: var(--tm-space-2);
+    padding-bottom: var(--tm-space-8);
+  }
+}
+
+.sidebarToc {
+  display: none;
+  padding-bottom: var(--tm-space-5);
+
+  @include up($bp-lg) {
+    display: block;
+  }
+}
+
+// On narrow screens the hidden TOC must not leave a divider above the first
+// visible section (the sidebar's own top border separates it from the article).
+.sidebarSticky > .sidebarToc + * {
+  @include down($bp-lg) {
+    padding-top: 0;
+    border-top: 0;
+  }
 }
 
 .foot {

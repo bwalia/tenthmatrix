@@ -1,0 +1,216 @@
+@use '../../styles/mixins' as *;
+
+// Blog sidebar sections (archive, recent weeks, full-archive link, related
+// links). Every colour is a --tm-* token, so light/dark themes come for free.
+
+.section {
+  padding-block: var(--tm-space-5);
+  border-top: 1px solid var(--tm-line);
+
+  &:first-child {
+    padding-top: 0;
+    border-top: 0;
+  }
+}
+
+.heading {
+  @include eyebrow;
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  margin: 0 0 var(--tm-space-3);
+
+  &::before {
+    @include cell-marker(6px);
+  }
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--tm-space-2);
+  min-height: var(--tm-tap-target);
+}
+
+.periodLink,
+.periodText {
+  display: inline-flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  min-height: var(--tm-tap-target);
+  font-size: var(--tm-text-sm);
+  line-height: 1.35;
+  color: var(--tm-text-muted);
+}
+
+.periodLink {
+  text-decoration: none;
+  border-radius: var(--tm-radius-sm, 6px);
+  transition: color var(--tm-duration-fast) var(--tm-ease-standard);
+
+  &:hover {
+    color: var(--tm-text);
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  &[aria-current] {
+    color: var(--tm-accent);
+    font-weight: var(--tm-weight-medium);
+  }
+}
+
+.periodKicker {
+  font-size: var(--tm-text-2xs);
+  font-family: var(--tm-font-mono);
+  letter-spacing: var(--tm-tracking-eyebrow);
+  text-transform: uppercase;
+  color: var(--tm-text-subtle);
+}
+
+.count {
+  flex: none;
+  min-width: 1.75rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: var(--tm-radius-pill);
+  background: var(--tm-accent-soft);
+  color: var(--tm-accent);
+  font-family: var(--tm-font-mono);
+  font-size: var(--tm-text-2xs);
+  font-weight: var(--tm-weight-medium);
+  line-height: 1.4;
+  text-align: center;
+}
+
+.years {
+  margin-top: var(--tm-space-2);
+  padding-top: var(--tm-space-2);
+  border-top: 1px dashed var(--tm-line);
+
+  > li > .row .periodLink {
+    font-family: var(--tm-font-mono);
+    font-weight: var(--tm-weight-medium);
+    color: var(--tm-text);
+  }
+}
+
+.toggle {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: var(--tm-tap-target);
+  height: var(--tm-tap-target);
+  margin-inline-end: calc(var(--tm-space-2) * -1);
+  padding: 0;
+  border: 0;
+  border-radius: var(--tm-radius-sm, 6px);
+  background: transparent;
+  color: var(--tm-text-subtle);
+  cursor: pointer;
+
+  svg {
+    transition: transform var(--tm-duration-fast) var(--tm-ease-standard);
+  }
+
+  &[aria-expanded='true'] svg {
+    transform: rotate(180deg);
+  }
+
+  &:hover {
+    color: var(--tm-text);
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    svg {
+      transition: none;
+    }
+  }
+}
+
+.months {
+  margin: 0 0 var(--tm-space-2);
+  margin-inline-start: var(--tm-space-2);
+  padding-inline-start: var(--tm-space-3);
+  border-inline-start: 1px solid var(--tm-line);
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.fullArchive {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tm-space-2);
+  min-height: var(--tm-tap-target);
+  font-size: var(--tm-text-sm);
+  font-weight: var(--tm-weight-semibold);
+  color: var(--tm-accent);
+  text-decoration: none;
+
+  &:hover span {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  // The arrow points along the reading direction.
+  &:dir(rtl) svg {
+    transform: scaleX(-1);
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+}
+
+.related li + li {
+  margin-top: var(--tm-space-1);
+}
+
+.relatedLink {
+  display: flex;
+  align-items: center;
+  min-height: var(--tm-tap-target);
+  padding-block: var(--tm-space-1);
+  font-size: var(--tm-text-sm);
+  line-height: 1.4;
+  color: var(--tm-text-muted);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--tm-accent);
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+}
+
+.sitePage {
+  font-weight: var(--tm-weight-medium);
+  color: var(--tm-text);
+
+  &::after {
+    content: '→';
+    margin-inline-start: 0.4em;
+    color: var(--tm-accent);
+  }
+
+  &:dir(rtl)::after {
+    content: '←';
+  }
+}
