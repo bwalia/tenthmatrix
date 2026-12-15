@@ -11,6 +11,7 @@
  */
 import fs from 'fs';
 import path from 'path';
+import { archivePeriods, archivePageCount, datedPosts } from '../src/lib/archive.mjs';
 
 const BASE_URL = (process.env.SITE_URL || 'https://www.tenthmatrix.com').replace(/\/$/, '');
 const LOCALES = ['en', 'es', 'fr', 'nl', 'hi', 'th', 'zh', 'ar', 'bn', 'pt', 'ru', 'ur', 'pa'];
@@ -106,6 +107,32 @@ function generateSitemap() {
 
   // Solution pages: one per problem area in solutions.json.
   for (const slug of readJson(data('en', 'solutions.json'))?.slugs || []) push(`solutions/${slug}`, 'monthly', '0.8');
+
+  // Archive pages (blog sidebar standard): /archive itself is a discovered
+  // static route; add every year, month, week and "all posts" page that has
+  // posts. Dates are read the same way as src/lib/contentIndex.js.
+  const archiveDates = {
+    'docs/blogs': listJson(data('blogs'))
+      .filter((f) => !isSample(f.replace(/\.json$/, '')))
+      .map((f) => readJson(data('blogs', f)))
+      .map((b) => b?.published_date || b?.created_at),
+    'technical-notes': (readJson(data('en', 'articles.json'))?.data?.content || [])
+      .filter((a) => a?.code && !isSample(a.code))
+      .map((a) => (Number(a.publish_date) > 0 ? Number(a.publish_date) : a.published_date)),
+    insights: listJson(data('en', 'insights', 'articles'))
+      .map((f) => readJson(data('en', 'insights', 'articles', f)))
+      .filter((i) => i?.slug && !isSample(i.slug))
+      .map((i) => i.published_iso),
+  };
+  for (const [base, dates] of Object.entries(archiveDates)) {
+    const posts = dates.map((date, i) => ({ href: String(i), date }));
+    const { years, months, weeks } = archivePeriods(posts);
+    for (const y of years) push(`${base}/archive/${y}`, 'weekly', '0.4');
+    for (const m of months) push(`${base}/archive/${m.year}/${m.month}`, 'monthly', '0.3');
+    for (const w of weeks) push(`${base}/archive/week/${w}`, 'monthly', '0.3');
+    const pages = archivePageCount(datedPosts(posts).length);
+    for (let i = 2; i <= pages; i++) push(`${base}/archive/page/${i}`, 'weekly', '0.3');
+  }
 
   const pageCount = listJson(data('pages')).filter((f) => f.startsWith('page-')).length;
   for (let i = 2; i <= pageCount; i++) push(`docs/blogs/page/${i}`, 'weekly', '0.4');

@@ -7,6 +7,7 @@ import { isSample } from '@/utils/text';
 import { blogAuthor, blogCard, blogCover, blogTagLinks } from '@/lib/contentView';
 import JsonLd from '@/app/components/seo/JsonLd';
 import ArticleLayout from '@/app/components/article/ArticleLayout';
+import BlogSidebar from '@/app/components/blog/BlogSidebar';
 import { seoAlternates } from '@/lib/seoCanonical';
 import { STATIC_EXPORT, exportBlogSlugs } from '@/lib/staticSlugs';
 
@@ -75,6 +76,14 @@ export default async function BlogDetailPage({ params }) {
         // Likes/comments need the API routes, which the S3 static export doesn't have.
         engagement={STATIC_EXPORT ? null : { slug }}
         related={{ title: t('article.morePosts'), items: related }}
+        sidebar={
+          <BlogSidebar
+            type="blog"
+            locale={locale}
+            currentKey={slug}
+            fallback={{ title: blog.title, date: blog.published_date || blog.created_at, tags: (blog.tags || []).map((x) => x?.slug || x?.name || x) }}
+          />
+        }
       />
       <JsonLd
         data={[

@@ -6,6 +6,8 @@ import { isSample } from '@/utils/text';
 import { insightCard } from '@/lib/contentView';
 import JsonLd from '@/app/components/seo/JsonLd';
 import ArticleLayout from '@/app/components/article/ArticleLayout';
+import BlogSidebar from '@/app/components/blog/BlogSidebar';
+import { prepareHeadingBlocks } from '@/lib/articleHtml';
 import InsightBody from '@/app/components/insights/InsightBody';
 import { Takeaways, InsightFooter } from '@/app/components/insights/InsightExtras';
 import { seoAlternates } from '@/lib/seoCanonical';
@@ -45,9 +47,8 @@ export default async function InsightPage({ params }) {
   if (!data) notFound();
   const t = await getTranslations({ locale });
 
-  // Outline: the file's toc, else every h2/h3 block with an id.
-  const headings = (data.toc || []).filter((x) => x?.id).map((x) => ({ id: x.id, text: x.label, level: 2 }));
-  const fallback = (data.body || []).filter((b) => (b.type === 'h2' || b.type === 'h3') && b.id).map((b) => ({ id: b.id, text: b.text, level: b.type === 'h3' ? 3 : 2 }));
+  // Outline: every rendered h2/h3 block; blocks without an id get a stable slug id.
+  const { blocks, headings } = prepareHeadingBlocks(data.body);
   const all = await listInsights(locale);
   const more = all.filter((x) => x.slug !== data.slug).slice(0, 3).map((x) => insightCard(x, locale, t));
 
@@ -68,7 +69,7 @@ export default async function InsightPage({ params }) {
         updated={data.updated_iso}
         readingLabel={data.reading_time}
         image={data.hero_image}
-        headings={headings.length ? headings : fallback}
+        headings={headings}
         before={<Takeaways title={t('insightsPage.takeaways')} items={data.takeaways} />}
         after={
           <InsightFooter
@@ -80,8 +81,16 @@ export default async function InsightPage({ params }) {
           />
         }
         related={{ title: t('insightsPage.more'), items: more }}
+        sidebar={
+          <BlogSidebar
+            type="insights"
+            locale={locale}
+            currentKey={data.slug}
+            fallback={{ title: data.title, date: data.published_iso, keywords: String(data.meta?.keywords || '').split(',') }}
+          />
+        }
       >
-        <InsightBody blocks={data.body} />
+        <InsightBody blocks={blocks} />
       </ArticleLayout>
       <JsonLd
         data={[
