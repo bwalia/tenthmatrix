@@ -426,6 +426,20 @@
         }
       ]
     },
+    "daybook": {
+      "eyebrow": "自主打造，已在运行",
+      "title": "Daybook AI：为英国会计师事务所打造的报税工具",
+      "lede": "这是我们自己的产品，也清楚体现了我们打造每个智能体的方式：耗时的分类工作交给 AI，每个关键决定都由人来做。",
+      "points": [
+        "读取银行对账单，为每一笔交易建议 HMRC 类别并说明理由",
+        "标记出没有把握的条目，会计师只需核查真正需要核查的部分",
+        "通过 Making Tax Digital 提交个人自评税（Self Assessment）和增值税申报，并使用事务所自己的品牌",
+        "部署在事务所自己的服务器或英国云端，客户数据始终留在事务所"
+      ],
+      "primary": "了解 Daybook AI",
+      "secondary": "试用在线演示",
+      "alt": "Daybook AI 的工作流程：客户上传银行对账单，AI 为每一笔交易建议类别，会计师审核签字，然后向 HMRC 提交申报。"
+    },
     "steps": {
       "eyebrow": "运作方式",
       "title": "需求探索、试点、构建,然后运行或移交",
@@ -476,11 +490,49 @@
       ],
       "tech": "给您 IT 团队看的技术细节"
     },
+    "founder": {
+      "eyebrow": "与您合作的人",
+      "title": "直接与创始人合作",
+      "name": "Balinder Walia",
+      "role": "TenthMatrix 创始人兼首席执行官",
+      "quote": "把您团队最头疼的工作交给我。我会坦诚地告诉您 AI 能否胜任、它绝不能做什么，以及我们如何判断它是否奏效。",
+      "bio": "2009 年以首席技术官身份接手 Workstation，后出任首席执行官，并创立 TenthMatrix，作为我们所有 AI 工作的大本营。他决定我们做什么、设计系统，并审查每个客户智能体项目的架构。",
+      "recentTitle": "近期项目",
+      "recent": [
+        {
+          "label": "Daybook AI",
+          "text": "面向 UK 会计师事务所的 AI 税务申报",
+          "href": "/daybook"
+        },
+        {
+          "label": "Jobshout",
+          "text": "一个 SEO 智能体，提出修改建议，由人来批准",
+          "href": "/jobshout"
+        },
+        {
+          "label": "Proxy10x ",
+          "text": "管控我们的 AI 智能体收发的流量",
+          "href": "/proxy10x"
+        },
+        {
+          "label": "Vault10x",
+          "text": "让 API 密钥和密码远离 AI 工作流",
+          "href": "/wsl-vault"
+        }
+      ],
+      "more": "我们的故事"
+    },
     "cta": {
-      "eyebrow": "预约通话",
-      "title": "告诉我们哪项工作拖慢了团队。我们让它快 10 倍。",
+      "eyebrow": "把任务发给我们",
+      "title": "告诉我们哪项工作拖慢了您的团队。我们会用您自己的数据，向您展示 10x 会是什么样子。",
       "body": "请告诉我们任务内容、涉及的系统，以及谁来检查结果。一个工作日内，工程师会回复：我们会做什么、系统绝不能做什么，以及如何衡量 10x。",
-      "primary": "预约通话",
+      "facts": [
+        "一个工作日内回复",
+        "可先签署贵方的保密协议",
+        "在做决定之前，先看它在您自己的数据上运行"
+      ],
+      "formTitle": "把任务发给我们",
+      "primary": "想直接沟通？预约通话",
       "secondary": "3 分钟设计您的智能体"
     }
   },
@@ -598,7 +650,15 @@
     "bestTime": "方便沟通的时间",
     "bestTimeHint": "例如“工作日上午”。如果希望我们打电话，请留下电话号码。",
     "submitCall": "预约通话",
-    "replyTime": "工程师会在一个工作日内回复。"
+    "replyTime": "工程师会在一个工作日内回复。",
+    "taskLabel": "您想让团队卸下的任务",
+    "taskHint": "目前的做法、频率，以及大约需要多长时间。",
+    "taskRequired": "请告诉我们这项任务的情况。",
+    "systemsLabel": "涉及的系统",
+    "systemsHint": "例如 Xero、HubSpot、共享收件箱或电子表格。",
+    "checkerLabel": "由谁核查结果",
+    "checkerHint": "写职位即可，例如\"销售经理\"。",
+    "submitTask": "发送任务"
   },
   "errors": {
     "notFoundTitle": "该页面不存在",

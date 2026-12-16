@@ -16,7 +16,7 @@ import s from './ContactForm.module.scss';
    environment and Next inlines NEXT_PUBLIC_* at build time. See
    src/utils/opsapiEnv.mjs and `npm run verify:opsapi`. */
 
-const EMPTY = { name: '', email: '', phone: '', company: '', bestTime: '', projectType: '', comments: '', website: '' };
+const EMPTY = { name: '', email: '', phone: '', company: '', bestTime: '', projectType: '', systems: '', checker: '', comments: '', website: '' };
 const PHONE_ALLOWED = /^[0-9+()\-.\s]*$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -36,6 +36,9 @@ const splitName = (fullName) => {
  * `variant="call"` is the short Book a call form: name, company, email, the job
  * that slows you down and the best time to talk (no phone or project type).
  * Company and time are folded into `comments`, so the lead schema is unchanged.
+ * `variant="task"` is the homepage "Send us the task" form: name, email, the
+ * task, the systems it touches and who checks the result (the three things the
+ * homepage asks for). Systems and checker are folded into `comments` the same way.
  */
 export default function ContactForm({
   apiUrl,
@@ -48,6 +51,7 @@ export default function ContactForm({
   variant = 'default',
 }) {
   const isCall = variant === 'call';
+  const isTask = variant === 'task';
   const t = useTranslations('form');
   const [form, setForm] = useState(EMPTY);
   const [errors, setErrors] = useState({});
@@ -83,6 +87,14 @@ export default function ContactForm({
       ].filter(Boolean);
       return `${head.join('\n')}\n\n${body}`;
     }
+    if (isTask) {
+      const head = [
+        '[Send us the task]',
+        form.systems.trim() && `Systems it touches: ${form.systems.trim()}`,
+        form.checker.trim() && `Who checks the result: ${form.checker.trim()}`,
+      ].filter(Boolean);
+      return `${head.join('\n')}\n\n${body}`;
+    }
     return form.projectType ? `[${form.projectType}]\n${body}` : body;
   };
 
@@ -93,7 +105,7 @@ export default function ContactForm({
     else if (!EMAIL_RE.test(form.email.trim())) e.email = t('emailInvalid');
     const digits = form.phone.replace(/\D/g, '').length;
     if (form.phone && (!PHONE_ALLOWED.test(form.phone) || digits < 7 || digits > 15)) e.phone = t('phoneInvalid');
-    if (!form.comments.trim()) e.comments = t('messageRequired');
+    if (!form.comments.trim()) e.comments = isTask ? t('taskRequired') : t('messageRequired');
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -144,7 +156,7 @@ export default function ContactForm({
           id={`tm-${name}`}
           className="tm-input"
           name={name}
-          rows={6}
+          rows={props.rows || 6}
           value={form[name]}
           onChange={set(name)}
           aria-invalid={!!errors[name]}
@@ -184,7 +196,7 @@ export default function ContactForm({
       {field('name', t('name'), { autoComplete: 'name' })}
       {isCall ? field('company', t('company'), { autoComplete: 'organization', optional: true }) : null}
       {field('email', t('email'), { type: 'email', autoComplete: 'email', wide: isCall })}
-      {isCall ? null : field('phone', t('phone'), { type: 'tel', autoComplete: 'tel', optional: true, wide: true })}
+      {isCall || isTask ? null : field('phone', t('phone'), { type: 'tel', autoComplete: 'tel', optional: true, wide: true })}
       {!isCall && projectTypes?.length ? (
         <div className={`${s.field} ${s.wide}`}>
           <label className="tm-label" htmlFor="tm-projectType">
@@ -201,7 +213,11 @@ export default function ContactForm({
           </select>
         </div>
       ) : null}
-      {field('comments', messageLabel || t('message'), { multiline: true, wide: true, hint: messageHint || t('messageHint') })}
+      {isTask
+        ? field('comments', t('taskLabel'), { multiline: true, rows: 4, wide: true, hint: t('taskHint') })
+        : field('comments', messageLabel || t('message'), { multiline: true, wide: true, hint: messageHint || t('messageHint') })}
+      {isTask ? field('systems', t('systemsLabel'), { optional: true, hint: t('systemsHint') }) : null}
+      {isTask ? field('checker', t('checkerLabel'), { optional: true, hint: t('checkerHint') }) : null}
       {isCall ? field('bestTime', t('bestTime'), { optional: true, wide: true, hint: t('bestTimeHint') }) : null}
       <div className="tm-visually-hidden" aria-hidden="true">
         <label htmlFor="tm-website">Website</label>
@@ -210,9 +226,9 @@ export default function ContactForm({
       <div className={s.foot}>
         <button type="submit" className={s.submit} disabled={status === 'sending'}>
           <Send aria-hidden="true" size={18} strokeWidth={1.75} />
-          {status === 'sending' ? t('sending') : isCall ? t('submitCall') : t('submit')}
+          {status === 'sending' ? t('sending') : isCall ? t('submitCall') : isTask ? t('submitTask') : t('submit')}
         </button>
-        {isCall ? <p className={s.reply}>{t('replyTime')}</p> : null}
+        {isCall || isTask ? <p className={s.reply}>{t('replyTime')}</p> : null}
         <p className={s.privacy}>{t('privacy')}</p>
       </div>
       <div role="status" aria-live="polite" className={s.statusWrap}>

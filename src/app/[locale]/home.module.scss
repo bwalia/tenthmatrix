@@ -248,3 +248,305 @@
 .techLink {
   margin-top: var(--tm-space-8);
 }
+
+// ------------------------------------------------------------ Daybook spotlight
+// One of our own products, live: copy beside its "how it works" diagram.
+.spotlight {
+  border-block: 1px solid var(--tm-line);
+}
+
+.spotlightInner {
+  @include container(var(--tm-container-wide));
+  display: grid;
+  gap: var(--tm-space-10);
+  align-items: center;
+  padding-block: var(--tm-space-section);
+
+  @include up($bp-lg) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  }
+}
+
+.spotlightCopy {
+  display: grid;
+  gap: var(--tm-space-5);
+  justify-items: start;
+  min-width: 0;
+}
+
+.spotlightTitle {
+  max-width: 24ch;
+}
+
+.spotlightPoints,
+.taskFacts {
+  display: grid;
+  gap: var(--tm-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    gap: var(--tm-space-3);
+    align-items: flex-start;
+  }
+
+  svg {
+    flex: none;
+    margin-top: 3px;
+    color: var(--tm-success);
+  }
+}
+
+.spotlightActions,
+.taskActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tm-space-3);
+  margin-top: var(--tm-space-2);
+}
+
+.spotlightMedia {
+  display: block;
+  overflow: hidden;
+  border: 1px solid var(--tm-line);
+  border-radius: var(--tm-radius-lg);
+  background: #12112a;
+  box-shadow: var(--tm-shadow-sm);
+
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+}
+
+// ------------------------------------------------------------ founder
+.founder {
+  display: grid;
+  gap: var(--tm-space-10);
+
+  @include up($bp-md) {
+    grid-template-columns: minmax(200px, 280px) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.founderCard {
+  @include card-surface;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--tm-space-1) var(--tm-space-4);
+  align-items: center;
+  padding: var(--tm-space-5);
+
+  @include up($bp-md) {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    padding: var(--tm-space-6);
+  }
+}
+
+.founderMark {
+  display: grid;
+  place-items: center;
+  grid-row: span 2;
+  width: 64px;
+  height: 64px;
+  border-radius: var(--tm-radius);
+  background: var(--tm-night-bg);
+  color: var(--tm-night-text);
+  font-family: var(--tm-font-display);
+  font-size: var(--tm-text-lg);
+  font-weight: var(--tm-weight-display);
+  letter-spacing: 0.02em;
+  box-shadow: inset -5px -5px 0 0 var(--tm-accent);
+
+  @include up($bp-md) {
+    grid-row: auto;
+    width: 96px;
+    height: 96px;
+    margin-bottom: var(--tm-space-4);
+    font-size: var(--tm-text-2xl);
+  }
+}
+
+.founderName {
+  font-family: var(--tm-font-display);
+  font-size: var(--tm-text-xl);
+  font-weight: var(--tm-weight-semibold);
+}
+
+.founderRole {
+  color: var(--tm-text-muted);
+  font-size: var(--tm-text-sm);
+}
+
+.founderBody {
+  display: grid;
+  gap: var(--tm-space-5);
+  justify-items: start;
+  min-width: 0;
+}
+
+.founderQuote {
+  margin: 0;
+  display: grid;
+  gap: var(--tm-space-3);
+
+  svg {
+    color: var(--tm-accent);
+  }
+
+  p {
+    font-family: var(--tm-font-display);
+    font-size: var(--tm-text-2xl);
+    line-height: var(--tm-leading-tight);
+    max-width: 34ch;
+  }
+}
+
+.founderBio {
+  color: var(--tm-text-muted);
+  max-width: 62ch;
+}
+
+.founderRecentTitle {
+  @include eyebrow;
+  margin-top: var(--tm-space-2);
+}
+
+.founderRecent {
+  display: grid;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--tm-line);
+
+  a {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--tm-space-1) var(--tm-space-4);
+    align-items: center;
+    padding-block: var(--tm-space-3);
+    border-bottom: 1px solid var(--tm-line);
+    color: var(--tm-text);
+    text-decoration: none;
+
+    @include up($bp-md) {
+      grid-template-columns: 9rem minmax(0, 1fr) auto;
+    }
+
+    &:hover .founderRecentLabel {
+      color: var(--tm-accent);
+    }
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+
+    svg {
+      color: var(--tm-text-subtle);
+      grid-row: 1;
+      grid-column: -2;
+    }
+  }
+}
+
+.founderRecentLabel {
+  font-weight: var(--tm-weight-semibold);
+  transition: color var(--tm-duration-fast) var(--tm-ease-standard);
+}
+
+.founderRecentText {
+  color: var(--tm-text-muted);
+  font-size: var(--tm-text-sm);
+}
+
+// ------------------------------------------------------------ send us the task
+// The closing band carries the lead form itself, so nobody has to click away.
+.task {
+  padding-block: var(--tm-space-section);
+}
+
+.taskInner {
+  @include container;
+  display: grid;
+  gap: var(--tm-space-10);
+  align-items: start;
+  padding: clamp(1.75rem, 1rem + 3.2vw, 4rem);
+  border: 1px solid var(--tm-night-line);
+  border-radius: var(--tm-radius-lg);
+  background: var(--tm-night-bg);
+  color: var(--tm-night-text);
+
+  @include up($bp-lg) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  }
+}
+
+.taskCopy {
+  display: grid;
+  gap: var(--tm-space-5);
+  justify-items: start;
+  min-width: 0;
+}
+
+.taskEyebrow {
+  color: var(--tm-night-subtle);
+
+  &::before {
+    background: var(--tm-night-accent);
+  }
+}
+
+.taskTitle {
+  color: var(--tm-night-text);
+  font-size: var(--tm-text-3xl);
+  font-weight: var(--tm-weight-display);
+  line-height: var(--tm-leading-tight);
+  letter-spacing: var(--tm-tracking-display);
+  max-width: 20ch;
+}
+
+.taskBody {
+  color: var(--tm-night-muted);
+  max-width: 52ch;
+}
+
+.taskFacts {
+  color: var(--tm-night-text);
+
+  svg {
+    color: var(--tm-night-accent);
+  }
+}
+
+.taskSecondary {
+  border-color: var(--tm-night-subtle);
+  color: var(--tm-night-text);
+
+  &:hover {
+    border-color: var(--tm-night-text);
+    background: var(--tm-night-raised);
+    color: var(--tm-night-text);
+  }
+}
+
+.taskForm {
+  @include card-surface;
+  min-width: 0;
+  padding: clamp(1.25rem, 0.8rem + 2vw, 2.25rem);
+  color: var(--tm-text);
+}
+
+.taskFormTitle {
+  margin-bottom: var(--tm-space-5);
+  font-size: var(--tm-text-xl);
+}
