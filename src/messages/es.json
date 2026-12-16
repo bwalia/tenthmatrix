@@ -426,6 +426,20 @@
         }
       ]
     },
+    "daybook": {
+      "eyebrow": "Creado por nosotros, ya en funcionamiento",
+      "title": "Daybook AI: declaraciones de impuestos para despachos contables del Reino Unido",
+      "lede": "Nuestro propio producto y un claro ejemplo de cómo creamos cada agente: la IA hace la clasificación lenta y una persona toma cada decisión importante.",
+      "points": [
+        "Lee los extractos bancarios y sugiere una categoría de HMRC para cada línea, con su motivo",
+        "Marca las líneas sobre las que tiene dudas, para que los contables revisen solo lo necesario",
+        "Presenta declaraciones de autoliquidación (Self Assessment) e IVA a través de Making Tax Digital, con la marca propia del despacho",
+        "Funciona en los servidores del propio despacho o en una nube del Reino Unido, así los datos de los clientes no salen del despacho"
+      ],
+      "primary": "Ver Daybook AI",
+      "secondary": "Pruebe la demo en vivo",
+      "alt": "Cómo funciona Daybook AI: el cliente sube sus extractos bancarios, la IA sugiere una categoría para cada línea, un contable da el visto bueno y la declaración se presenta ante HMRC."
+    },
     "steps": {
       "eyebrow": "Cómo funciona",
       "title": "Descubrimiento, piloto, desarrollo y después operación o traspaso",
@@ -476,11 +490,49 @@
       ],
       "tech": "Detalles técnicos para su equipo de TI"
     },
+    "founder": {
+      "eyebrow": "Con quién trabajará",
+      "title": "Trabaje directamente con el fundador",
+      "name": "Balinder Walia",
+      "role": "Fundador y CEO, TenthMatrix",
+      "quote": "Tráigame la tarea que su equipo más detesta. Le diré con sinceridad si la IA puede hacerla, qué no debe hacer nunca y cómo sabremos que ha funcionado.",
+      "bio": "Asumió la dirección técnica de Workstation como CTO en 2009, después pasó a ser CEO y lanzó TenthMatrix como el hogar de todo nuestro trabajo en IA. Decide qué construimos, diseña los sistemas y revisa la arquitectura de cada proyecto de agentes para clientes.",
+      "recentTitle": "Trabajos recientes",
+      "recent": [
+        {
+          "label": "Daybook AI",
+          "text": "Declaraciones de impuestos con IA para despachos contables del Reino Unido",
+          "href": "/daybook"
+        },
+        {
+          "label": "Jobshout",
+          "text": "Un agente de SEO que propone mejoras para que una persona las apruebe",
+          "href": "/jobshout"
+        },
+        {
+          "label": "Proxy10x",
+          "text": "Controla el tráfico que envían y reciben nuestros agentes de IA",
+          "href": "/proxy10x"
+        },
+        {
+          "label": "Vault10x",
+          "text": "Mantiene las claves de API y las contraseñas fuera de los flujos de trabajo de IA",
+          "href": "/wsl-vault"
+        }
+      ],
+      "more": "Nuestra historia"
+    },
     "cta": {
-      "eyebrow": "Reservar una llamada",
-      "title": "Díganos qué tarea frena a su equipo. La haremos 10x más rápida.",
+      "eyebrow": "Envíenos la tarea",
+      "title": "Díganos qué tarea frena a su equipo. Le mostraremos cómo podría ser un 10x, con sus propios datos.",
       "body": "Envíenos la tarea, los sistemas que toca y quién revisa el resultado. En un día laborable un ingeniero le responde con lo que construiríamos, lo que no debe hacer y cómo mediríamos el 10x.",
-      "primary": "Reservar una llamada",
+      "facts": [
+        "Respuesta en un día laborable",
+        "Firmamos su acuerdo de confidencialidad antes, si lo prefiere",
+        "Lo ve funcionar con sus propios datos antes de comprometerse"
+      ],
+      "formTitle": "Envíenos la tarea",
+      "primary": "¿Prefiere hablar? Reserve una llamada",
       "secondary": "Diseñe su agente en 3 minutos"
     }
   },
@@ -598,7 +650,15 @@
     "bestTime": "Mejor momento para hablar",
     "bestTimeHint": "Por ejemplo, “por las mañanas entre semana”. Añada un teléfono si prefiere que le llamemos.",
     "submitCall": "Reservar una llamada",
-    "replyTime": "Un ingeniero le responde en un día laborable."
+    "replyTime": "Un ingeniero le responde en un día laborable.",
+    "taskLabel": "La tarea que quiere quitarle a su equipo",
+    "taskHint": "Qué se hace hoy, con qué frecuencia y cuánto tiempo lleva, más o menos.",
+    "taskRequired": "Cuéntenos en qué consiste la tarea.",
+    "systemsLabel": "Sistemas implicados",
+    "systemsHint": "Por ejemplo, Xero, HubSpot, un buzón compartido u hojas de cálculo.",
+    "checkerLabel": "Quién revisa el resultado",
+    "checkerHint": "Basta con el cargo, por ejemplo \"director comercial\".",
+    "submitTask": "Enviar la tarea"
   },
   "errors": {
     "notFoundTitle": "Esta página no está aquí",

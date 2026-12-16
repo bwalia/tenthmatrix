@@ -426,6 +426,20 @@
         }
       ]
     },
+    "daybook": {
+      "eyebrow": "Door ons gebouwd, nu al in gebruik",
+      "title": "Daybook AI: belastingaangiften voor Britse accountantskantoren",
+      "lede": "Ons eigen product, en een duidelijk voorbeeld van hoe we elke agent bouwen: de AI doet het trage sorteerwerk en een mens neemt elke beslissing die ertoe doet.",
+      "points": [
+        "Leest bankafschriften en stelt voor elke regel een HMRC-categorie voor, met de reden erbij",
+        "Markeert de regels waarover hij twijfelt, zodat accountants alleen controleren wat gecontroleerd moet worden",
+        "Dient aangiften inkomstenbelasting (Self Assessment) en btw in via Making Tax Digital, onder de eigen merknaam van het kantoor",
+        "Draait op de eigen servers van het kantoor of in een Britse cloud, zodat klantgegevens bij het kantoor blijven"
+      ],
+      "primary": "Bekijk Daybook AI",
+      "secondary": "Probeer de live demo",
+      "alt": "Zo werkt Daybook AI: de klant uploadt bankafschriften, de AI stelt voor elke regel een categorie voor, een accountant keurt het goed en de aangifte wordt bij HMRC ingediend."
+    },
     "steps": {
       "eyebrow": "Hoe het werkt",
       "title": "Discovery, pilot, bouw, daarna beheer of overdracht",
@@ -476,11 +490,49 @@
       ],
       "tech": "Technische details voor je IT-team"
     },
+    "founder": {
+      "eyebrow": "Met wie je samenwerkt",
+      "title": "Werk rechtstreeks met de oprichter",
+      "name": "Balinder Walia",
+      "role": "Oprichter en CEO, TenthMatrix",
+      "quote": "Breng me de klus waar je team tegen opziet. Ik vertel je eerlijk of AI het kan, wat het nooit mag doen en hoe we weten dat het werkt.",
+      "bio": "Nam Workstation in 2009 over als CTO, werd later CEO en lanceerde TenthMatrix als thuisbasis voor al ons AI-werk. Bepaalt wat we bouwen, ontwerpt de systemen en beoordeelt de architectuur van elk agentproject voor klanten.",
+      "recentTitle": "Recent werk",
+      "recent": [
+        {
+          "label": "Daybook AI",
+          "text": "Belastingaangiftes met AI voor UK-accountantskantoren",
+          "href": "/daybook"
+        },
+        {
+          "label": "Jobshout",
+          "text": "Een SEO-agent die verbeteringen voorstelt die een mens goedkeurt",
+          "href": "/jobshout"
+        },
+        {
+          "label": "Proxy10x",
+          "text": "Beheert het verkeer dat onze AI-agents versturen en ontvangen",
+          "href": "/proxy10x"
+        },
+        {
+          "label": "Vault10x",
+          "text": "Houdt API-sleutels en wachtwoorden buiten AI-workflows",
+          "href": "/wsl-vault"
+        }
+      ],
+      "more": "Ons verhaal"
+    },
     "cta": {
-      "eyebrow": "Plan een gesprek",
-      "title": "Noem de taak die uw team vertraagt. Wij maken hem 10x sneller.",
+      "eyebrow": "Stuur ons de taak",
+      "title": "Noem de klus die je team ophoudt. We laten je zien hoe 10x eruit kan zien, met je eigen data.",
       "body": "Stuur de taak, de systemen die ze raakt en wie het resultaat controleert. Binnen één werkdag antwoordt een engineer met wat we zouden bouwen, wat het niet mag doen en hoe we de 10x zouden meten.",
-      "primary": "Plan een gesprek",
+      "facts": [
+        "Antwoord binnen één werkdag",
+        "We tekenen graag eerst je geheimhoudingsverklaring",
+        "Je ziet het werken op je eigen data voordat je je vastlegt"
+      ],
+      "formTitle": "Stuur ons de taak",
+      "primary": "Liever praten? Plan een gesprek",
       "secondary": "Ontwerp je agent in 3 minuten"
     }
   },
@@ -598,7 +650,15 @@
     "bestTime": "Beste moment om te bellen",
     "bestTimeHint": "Bijvoorbeeld \"doordeweekse ochtenden\". Voeg een telefoonnummer toe als je liever gebeld wordt.",
     "submitCall": "Plan een gesprek",
-    "replyTime": "Een engineer antwoordt binnen één werkdag."
+    "replyTime": "Een engineer antwoordt binnen één werkdag.",
+    "taskLabel": "De taak die je van het bord van je team wilt halen",
+    "taskHint": "Wat er nu gebeurt, hoe vaak en ongeveer hoe lang het duurt.",
+    "taskRequired": "Vertel ons iets over de taak.",
+    "systemsLabel": "Betrokken systemen",
+    "systemsHint": "Bijvoorbeeld Xero, HubSpot, een gedeelde inbox of spreadsheets.",
+    "checkerLabel": "Wie controleert het resultaat",
+    "checkerHint": "Een functie is genoeg, bijvoorbeeld \"salesmanager\".",
+    "submitTask": "Taak versturen"
   },
   "errors": {
     "notFoundTitle": "Deze pagina is er niet",

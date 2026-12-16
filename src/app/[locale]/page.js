@@ -1,6 +1,7 @@
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { Check, UserCheck, Lock, Server, Bot } from 'lucide-react';
-import { Hero, Section, CTA, Button, Reveal, RevealItem } from '@/app/components';
+import { Check, UserCheck, Lock, Server, Bot, ArrowRight, Quote } from 'lucide-react';
+import { Hero, Section, Button, Eyebrow, Reveal, RevealItem } from '@/app/components';
+import ContactForm from '@/app/components/contact/ContactForm';
 import { loadPage } from '@/app/components/sections/meta';
 import LogoStrip from '@/app/components/work/LogoStrip';
 import ProofStats from '@/app/components/work/ProofStats';
@@ -53,11 +54,22 @@ const TRUST_ICONS = [UserCheck, Lock, Server, Bot];
 // Glossary ids for the term each trust point explains (home.trust.points[i].term).
 const TRUST_TERMS = ['approval-gate', null, 'open-weight-model', null];
 
+const DAYBOOK_DEMO = 'https://daybook.co.uk/';
+const initials = (name) =>
+  name
+    .split(/\s+/)
+    .map((w) => w[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
+
 /**
  * Homepage, eight sections (restructure plan, 26 Nov 2026): hero → logos and
  * headline numbers → problems we solve → featured case studies → what we
  * build → how it works → why businesses trust us → book a call. Proof sits in
- * the first screenful; technical depth is one click away.
+ * the first screenful; technical depth is one click away. Lead additions
+ * (Dec 2026): a Daybook AI spotlight after "what we build", the founder after
+ * "trust", and the closing band carries the "Send us the task" form itself.
  */
 export default async function HomePage({ params }) {
   const { locale } = await params;
@@ -78,6 +90,9 @@ export default async function HomePage({ params }) {
   const steps = t.raw('home.steps.items');
   const build = t.raw('home.build.items');
   const trust = t.raw('home.trust.points');
+  const daybook = t.raw('home.daybook');
+  const founder = t.raw('home.founder');
+  const cta = t.raw('home.cta');
 
   return (
     <div className="tm-home">
@@ -159,6 +174,37 @@ export default async function HomePage({ params }) {
         </ul>
       </Section>
 
+      <section id="daybook" className={s.spotlight} aria-labelledby="daybook-title">
+        <div className={s.spotlightInner}>
+          <div className={s.spotlightCopy}>
+            <Eyebrow>{daybook.eyebrow}</Eyebrow>
+            <h2 id="daybook-title" className={s.spotlightTitle}>
+              {daybook.title}
+            </h2>
+            <p className="tm-lede">{daybook.lede}</p>
+            <ul className={s.spotlightPoints}>
+              {daybook.points.map((p) => (
+                <li key={p}>
+                  <Check aria-hidden="true" size={18} strokeWidth={2} />
+                  <span>{p}</span>
+                </li>
+              ))}
+            </ul>
+            <div className={s.spotlightActions}>
+              <Button href={href('/daybook')} arrow prefetch={false}>
+                {daybook.primary}
+              </Button>
+              <Button href={DAYBOOK_DEMO} variant="secondary">
+                {daybook.secondary}
+              </Button>
+            </div>
+          </div>
+          <a href={href('/daybook')} className={s.spotlightMedia}>
+            <img src="/img/ai-automation/daybook-flow.svg" alt={daybook.alt} loading="lazy" width="1200" height="620" />
+          </a>
+        </div>
+      </section>
+
       <Section
         id="process"
         tone="sunken"
@@ -224,14 +270,71 @@ export default async function HomePage({ params }) {
         </p>
       </Section>
 
-      <CTA
-        id="cta"
-        eyebrow={t('home.cta.eyebrow')}
-        title={t('home.cta.title')}
-        body={t('home.cta.body')}
-        primary={{ label: t('home.cta.primary'), href: href(BOOK_CALL_HREF) }}
-        secondary={{ label: t('home.cta.secondary'), href: href('/ai-agent-journey') }}
-      />
+      <Section id="founder" tone="sunken" eyebrow={founder.eyebrow} title={founder.title}>
+        <div className={s.founder}>
+          <div className={s.founderCard}>
+            <span className={s.founderMark} aria-hidden="true">
+              {initials(founder.name)}
+            </span>
+            <p className={s.founderName}>{founder.name}</p>
+            <p className={s.founderRole}>{founder.role}</p>
+          </div>
+          <div className={s.founderBody}>
+            <blockquote className={s.founderQuote}>
+              <Quote aria-hidden="true" size={28} strokeWidth={1.5} />
+              <p>{founder.quote}</p>
+            </blockquote>
+            <p className={s.founderBio}>{founder.bio}</p>
+            <h3 className={s.founderRecentTitle}>{founder.recentTitle}</h3>
+            <ul className={s.founderRecent}>
+              {founder.recent.map((r) => (
+                <li key={r.href}>
+                  <a href={href(r.href)}>
+                    <span className={s.founderRecentLabel}>{r.label}</span>
+                    <span className={s.founderRecentText}>{r.text}</span>
+                    <ArrowRight aria-hidden="true" size={16} strokeWidth={2} />
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <Button href={href('/our-story')} variant="tertiary" arrow prefetch={false}>
+              {founder.more}
+            </Button>
+          </div>
+        </div>
+      </Section>
+
+      <section id="cta" className={s.task} aria-labelledby="cta-title">
+        <div className={s.taskInner}>
+          <div className={s.taskCopy}>
+            <Eyebrow className={s.taskEyebrow}>{cta.eyebrow}</Eyebrow>
+            <h2 id="cta-title" className={s.taskTitle}>
+              {cta.title}
+            </h2>
+            <p className={s.taskBody}>{cta.body}</p>
+            <ul className={s.taskFacts}>
+              {cta.facts.map((f) => (
+                <li key={f}>
+                  <Check aria-hidden="true" size={18} strokeWidth={2} />
+                  <span>{f}</span>
+                </li>
+              ))}
+            </ul>
+            <div className={s.taskActions}>
+              <Button href={href(BOOK_CALL_HREF)} variant="night" arrow prefetch={false}>
+                {cta.primary}
+              </Button>
+              <Button href={href('/ai-agent-journey')} variant="secondary" className={s.taskSecondary} prefetch={false}>
+                {cta.secondary}
+              </Button>
+            </div>
+          </div>
+          <div className={s.taskForm}>
+            <h3 className={s.taskFormTitle}>{cta.formTitle}</h3>
+            <ContactForm source="tenthmatrix_home_task" variant="task" />
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

@@ -426,6 +426,20 @@
         }
       ]
     },
+    "daybook": {
+      "eyebrow": "Conçu par nous, déjà en service",
+      "title": "Daybook AI : déclarations fiscales pour les cabinets comptables britanniques",
+      "lede": "Notre propre produit, et une illustration claire de notre façon de concevoir chaque agent : l'IA fait le tri fastidieux, et une personne prend chaque décision qui compte.",
+      "points": [
+        "Lit les relevés bancaires et propose une catégorie HMRC pour chaque ligne, avec sa justification",
+        "Signale les lignes dont il n'est pas sûr, pour que les comptables ne vérifient que ce qui doit l'être",
+        "Dépose les déclarations d'impôt sur le revenu (Self Assessment) et de TVA via Making Tax Digital, sous la marque du cabinet",
+        "Fonctionne sur les serveurs du cabinet ou dans un cloud britannique : les données clients restent au cabinet"
+      ],
+      "primary": "Découvrir Daybook AI",
+      "secondary": "Essayer la démo en direct",
+      "alt": "Comment fonctionne Daybook AI : le client téléverse ses relevés bancaires, l'IA propose une catégorie pour chaque ligne, un comptable valide et la déclaration est déposée auprès du HMRC."
+    },
     "steps": {
       "eyebrow": "Comment ça marche",
       "title": "Découverte, pilote, développement, puis exploitation ou transfert",
@@ -476,11 +490,49 @@
       ],
       "tech": "Détails techniques pour votre équipe informatique"
     },
+    "founder": {
+      "eyebrow": "Avec qui vous travaillez",
+      "title": "Travaillez directement avec le fondateur",
+      "name": "Balinder Walia",
+      "role": "Fondateur et PDG, TenthMatrix",
+      "quote": "Apportez-moi la tâche que votre équipe redoute. Je vous dirai honnêtement si l'IA peut s'en charger, ce qu'elle ne doit jamais faire, et comment nous saurons que cela a fonctionné.",
+      "bio": "A pris les rênes de Workstation en tant que CTO en 2009, puis est devenu PDG et a lancé TenthMatrix pour réunir tout notre travail en IA. Il définit ce que nous construisons, conçoit les systèmes et revoit l'architecture de chaque projet d'agent client.",
+      "recentTitle": "Réalisations récentes",
+      "recent": [
+        {
+          "label": "Daybook AI",
+          "text": "Déclarations fiscales par IA pour les cabinets comptables du Royaume-Uni",
+          "href": "/daybook"
+        },
+        {
+          "label": "Jobshout",
+          "text": "Un agent SEO qui propose des corrections qu'une personne valide",
+          "href": "/jobshout"
+        },
+        {
+          "label": "Proxy10x",
+          "text": "Contrôle le trafic envoyé et reçu par nos agents IA",
+          "href": "/proxy10x"
+        },
+        {
+          "label": "Vault10x",
+          "text": "Tient les clés d'API et les mots de passe à l'écart des workflows d'IA",
+          "href": "/wsl-vault"
+        }
+      ],
+      "more": "Notre histoire"
+    },
     "cta": {
-      "eyebrow": "Réserver un appel",
-      "title": "Dites-nous quelle tâche ralentit votre équipe. Nous la rendrons 10x plus rapide.",
+      "eyebrow": "Envoyez-nous la tâche",
+      "title": "Dites-nous quelle tâche ralentit votre équipe. Nous vous montrerons à quoi pourrait ressembler un 10x, sur vos propres données.",
       "body": "Envoyez-nous la tâche, les systèmes qu'elle touche et la personne qui vérifie le résultat. Sous un jour ouvré, un ingénieur vous répond avec ce que nous construirions, ce que l'agent ne doit pas faire et comment nous mesurerions le 10x.",
-      "primary": "Réserver un appel",
+      "facts": [
+        "Une réponse sous un jour ouvré",
+        "Nous signons volontiers votre accord de confidentialité au préalable",
+        "Vous le voyez fonctionner sur vos propres données avant de vous engager"
+      ],
+      "formTitle": "Envoyez-nous la tâche",
+      "primary": "Vous préférez en parler ? Réserver un appel",
       "secondary": "Concevez votre agent en 3 minutes"
     }
   },
@@ -598,7 +650,15 @@
     "bestTime": "Meilleur moment pour échanger",
     "bestTimeHint": "Par exemple « en semaine le matin ». Ajoutez un numéro de téléphone si vous préférez que nous vous appelions.",
     "submitCall": "Réserver un appel",
-    "replyTime": "Un ingénieur vous répond sous un jour ouvré."
+    "replyTime": "Un ingénieur vous répond sous un jour ouvré.",
+    "taskLabel": "La tâche dont vous voulez décharger votre équipe",
+    "taskHint": "Comment cela se passe aujourd'hui, à quelle fréquence, et combien de temps cela prend environ.",
+    "taskRequired": "Merci de nous décrire la tâche.",
+    "systemsLabel": "Systèmes concernés",
+    "systemsHint": "Par exemple Xero, HubSpot, une boîte de réception partagée ou des tableurs.",
+    "checkerLabel": "Qui vérifie le résultat",
+    "checkerHint": "Un intitulé de poste suffit, par exemple \"responsable commercial\".",
+    "submitTask": "Envoyer la tâche"
   },
   "errors": {
     "notFoundTitle": "Cette page n'existe pas ici",

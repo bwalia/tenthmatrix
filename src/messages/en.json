@@ -426,6 +426,20 @@
         }
       ]
     },
+    "daybook": {
+      "eyebrow": "Built by us, running now",
+      "title": "Daybook AI: tax returns for UK accountancy practices",
+      "lede": "Our own product, and a clear example of how we build every agent: the AI does the slow sorting, and a person makes every decision that counts.",
+      "points": [
+        "Reads bank statements and suggests an HMRC category for every line, with its reason",
+        "Flags the lines it is unsure of, so accountants check only what needs checking",
+        "Files Self Assessment and VAT returns through Making Tax Digital, under the practice's own brand",
+        "Runs on the practice's own servers or UK cloud, so client data stays with the practice"
+      ],
+      "primary": "See Daybook AI",
+      "secondary": "Try the live demo",
+      "alt": "How Daybook AI works: the client uploads bank statements, the AI suggests a category for every line, an accountant signs off and the return is filed with HMRC."
+    },
     "steps": {
       "eyebrow": "How it works",
       "title": "Discovery, pilot, build, then run or hand over",
@@ -476,11 +490,49 @@
       ],
       "tech": "Technical details for your IT team"
     },
+    "founder": {
+      "eyebrow": "Who you work with",
+      "title": "Work directly with the founder",
+      "name": "Balinder Walia",
+      "role": "Founder and CEO, TenthMatrix",
+      "quote": "Bring me the job your team dreads. I will tell you honestly whether AI can do it, what it must never do, and how we will know it worked.",
+      "bio": "Took over Workstation as CTO in 2009, later became CEO and launched TenthMatrix as the home for all of our AI work. Sets what we build, designs the systems and reviews the architecture of every client agent project.",
+      "recentTitle": "Recent work",
+      "recent": [
+        {
+          "label": "Daybook AI",
+          "text": "AI tax returns for UK accountancy practices",
+          "href": "/daybook"
+        },
+        {
+          "label": "Jobshout",
+          "text": "An SEO agent that proposes fixes for a person to approve",
+          "href": "/jobshout"
+        },
+        {
+          "label": "Proxy10x",
+          "text": "Controls the traffic our AI agents send and receive",
+          "href": "/proxy10x"
+        },
+        {
+          "label": "Vault10x",
+          "text": "Keeps API keys and passwords out of AI workflows",
+          "href": "/wsl-vault"
+        }
+      ],
+      "more": "Our story"
+    },
     "cta": {
-      "eyebrow": "Book a call",
-      "title": "Name the job that slows your team down. We will make it 10x faster.",
+      "eyebrow": "Send us the task",
+      "title": "Name the job that slows your team down. We will show you what 10x could look like, on your own data.",
       "body": "Send the task, the systems it touches and who checks the result. Within one working day an engineer replies with what we would build, what it must not do and how we would measure the 10x.",
-      "primary": "Book a call",
+      "facts": [
+        "A reply within one working day",
+        "Happy to sign your NDA first",
+        "You see it working on your own data before you commit"
+      ],
+      "formTitle": "Send us the task",
+      "primary": "Prefer to talk? Book a call",
       "secondary": "Design your agent in 3 minutes"
     }
   },
@@ -598,7 +650,15 @@
     "bestTime": "Best time to talk",
     "bestTimeHint": "For example \"weekday mornings\". Add a phone number if you would rather we call.",
     "submitCall": "Book a call",
-    "replyTime": "An engineer replies within one working day."
+    "replyTime": "An engineer replies within one working day.",
+    "taskLabel": "The task you want off your team's plate",
+    "taskHint": "What happens today, how often, and roughly how long it takes.",
+    "taskRequired": "Please tell us about the task.",
+    "systemsLabel": "Systems it touches",
+    "systemsHint": "For example Xero, HubSpot, a shared inbox or spreadsheets.",
+    "checkerLabel": "Who checks the result",
+    "checkerHint": "A role is enough, for example \"sales manager\".",
+    "submitTask": "Send the task"
   },
   "errors": {
     "notFoundTitle": "That page isn't here",
