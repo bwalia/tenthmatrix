@@ -174,7 +174,7 @@ proof on the page itself** and link out for the rest.
 
 | Proof element | What it is | Source / status |
 |---|---|---|
-| **Featured case study** | One card for the Workstation AI shop, where an AI sales agent gathers buyer needs and builds the basket. Links to the full case study. Says it is a **sister company** | Stories and About us pages: "£100m worth of sales enquiries, worth £2m in referral commission" within a couple of months of launch **[VERIFY]** |
+| **Featured case study** | One card for the Workstation AI shop, where an AI sales agent gathers buyer needs and builds the basket. Links to the full case study. Says it is a **sister company** | Stories and About us pages: "£400m worth of sales enquiries, worth £2m in referral commission" in the first four months after the shop went live, counting online checkout and enquiries emailed to the sales team (80% of GPU buyers email) **[VERIFY]** |
 | **Result tiles** | Three metric tiles: Elsevier (80% faster publishing), OyezStraker (a 150-page catalogue in about a week instead of 3–4 weeks manually), iModerni (90% time savings) | Stories page **[VERIFY]**. These are automation and publishing results, not AI-agent results, so label them that way |
 | **Client quotes** | Two or three short quotes with name and role, e.g. Neil Somerfield, Owner, iModerni LLC | Stories page **[VERIFY permission]**. The Elsevier quote is attributed to "Dr. Sarah Mitchell, CTO, Elsevier": **confirm this person and quote are real before any use** |
 | **Founder proof** | Bal's 25+ years, a photo, and a short video saying who he is and how he works | New asset to record |
