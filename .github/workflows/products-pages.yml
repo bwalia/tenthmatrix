@@ -21,6 +21,17 @@ name: "Product sites (GitHub Pages)"
 #
 # To add a product site: build it into _site/<product>/ below, add a server +
 # rule under .github/wslproxy/data, CNAME the domain to lon1.pop0.uk.
+#
+# Releases go through Ring Promoter, app tenthmatrix-product-sites
+# (https://rp.workstation.co.uk/?app=tenthmatrix-product-sites), prod ring
+# only: Pages has one environment and all three sites ship as one artifact.
+#   push to main → build every site (CI check), publish nothing
+#   Ring Promoter → workflow_dispatch TARGET_ENV=prod IMAGE_TAG=<ref or sha>:
+#                   build that commit, write /version.json {"version": IMAGE_TAG}
+#                   and deploy to Pages. RP health-checks
+#                   https://bwalia.github.io/tenthmatrix/version.json.
+# Seeding prod needs the production password, so nothing reaches the live
+# sites without it. A hand "Run workflow" is break-glass: it skips RP's record.
 
 on:
   push:
@@ -31,6 +42,18 @@ on:
       - 'products/registry10x/docs/landing/**'
       - '.github/workflows/products-pages.yml'
   workflow_dispatch:
+    inputs:
+      TARGET_ENV:
+        description: 'Ring (Pages has only prod)'
+        type: choice
+        options: [prod]
+        default: prod
+      IMAGE_TAG:
+        description: 'Version to publish: a commit SHA, tag or branch (empty = this run''s commit)'
+        type: string
+        required: false
+
+run-name: ${{ github.event_name == 'workflow_dispatch' && format('Product sites → {0} @ {1}', inputs.TARGET_ENV, inputs.IMAGE_TAG || github.sha) || github.event.head_commit.message }}
 
 permissions:
   contents: read
@@ -46,6 +69,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.IMAGE_TAG || github.sha }}
 
       - name: Proxy10x (static HTML)
         working-directory: products/proxy10x
@@ -86,6 +111,8 @@ jobs:
           cp -R out/. "$GITHUB_WORKSPACE/_site/vault10x/"
 
       - name: Site root
+        env:
+          VERSION: ${{ inputs.IMAGE_TAG || github.sha }}
         run: |
           set -euo pipefail
           # Pages runs Jekyll by default, which drops _next/ and other underscore paths.
@@ -104,6 +131,10 @@ jobs:
           <a href="https://registry10x.com/">Registry10x</a></p>
           </body></html>
           HTML
+          # Ring Promoter's prod health check compares "version" with the
+          # version it dispatched, so echo IMAGE_TAG back exactly as sent.
+          printf '{"version":"%s","commit":"%s"}\n' "$VERSION" "$(git rev-parse HEAD)" > _site/version.json
+          cat _site/version.json
           find _site -maxdepth 2 | sort | head -40
           du -sh _site/*
 
@@ -115,8 +146,10 @@ jobs:
         with:
           path: _site
 
+  # Only a dispatch publishes (Ring Promoter, or break-glass by hand).
   deploy:
     needs: build
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
