@@ -1,0 +1,107 @@
+<article class="blog-content">
+
+<p class="lead">Most of a business's knowledge doesn't live in a chat window. It sits in email, shared drives, the CRM, the ticketing system and the accounts package. <strong>Claude connectors</strong> let Claude reach those tools with each person's own permissions, so it can find what you need, put it together and act on it, without anyone copying and pasting. Anthropic's marketplace now lists more than two thousand plugins and connectors, from Google Drive, Gmail and Microsoft 365 to Slack, HubSpot, Atlassian, Shopify and QuickBooks. This post explains what connectors are, the business benefits, what to put in place before you switch them on, and how to start. Developers can go straight to our <a href="/en/technical-notes/claude-connectors-custom-mcp-server-technical-guide">technical guide</a>.</p>
+
+<div style="background:#ecfdf5;border-left:4px solid #059669;border-radius:10px;padding:1rem 1.25rem;margin:1.5rem 0;">
+<strong>In brief.</strong>
+<ul style="margin:0.5rem 0 0;">
+<li><strong>Connectors</strong> give Claude access to your apps and data. <strong>Skills</strong> teach it how your team does a task. <strong>Plugins</strong> bundle both into one install.</li>
+<li>They work in Claude on the web, desktop and mobile, in Cowork and in Claude Code, and they are available on every plan. Free accounts can add one custom connector.</li>
+<li>Claude gets the permissions each person already has in the connected app. On Team and Enterprise plans, Owners decide which connectors and tools are allowed.</li>
+<li>Start with two or three connectors for one team, set the tool permissions on purpose, and measure the time saved.</li>
+</ul>
+</div>
+
+<figure>
+ <img src="/img/claude-connectors/claude-connectors-cover.svg" alt="Claude in the centre, connected to email and calendar, files and documents, chat and messaging, CRM and sales, projects and tickets, and your own systems. Each person connects with their own account, so Claude only sees what they can see." width="1200" height="630" loading="lazy" decoding="async">
+ <figcaption>Connectors bring the tools you already use into Claude, each with the permissions of the person using it.</figcaption>
+</figure>
+
+<h2>What connectors, skills and plugins are</h2>
+
+<p>The terms get mixed up, so here is the short version:</p>
+<ul>
+<li><strong>A connector</strong> links Claude to an app or data source, such as Google Drive, Slack, your CRM or an internal system. It is built on the Model Context Protocol (MCP), an open standard, so the same connector works across Claude's apps.</li>
+<li><strong>A skill</strong> is a set of instructions Claude follows when a task matches, such as "how we write the weekly sales report".</li>
+<li><strong>A plugin</strong> packages skills and connectors, and sometimes commands and agents, so you install them in one go. It is saved to your account, so it appears in chat, Cowork and Claude Code without installing it again.</li>
+</ul>
+
+<figure>
+ <img src="/img/claude-connectors/claude-skills-connectors-plugins.svg" alt="Three boxes: skills teach Claude how to do a task, connectors give Claude access to an app or data, and plugins bundle skills, connectors, commands and agents into one synced install. Below, chat runs skills, commands and connectors; Cowork adds agents; Claude Code adds agents and hooks." width="1200" height="560" loading="lazy" decoding="async">
+ <figcaption>Skills say how, connectors give access, plugins bundle both. Cowork and Claude Code run more of a plugin than chat does.</figcaption>
+</figure>
+
+<h2>What's in the marketplace</h2>
+
+<p>The <a href="https://claude.com/marketplace/plugins" rel="noopener" target="_blank">Claude marketplace</a> can be filtered by department (sales, finance, HR, legal, marketing, operations, engineering and more), by industry and by topic. A few that most businesses will recognise:</p>
+<ul>
+<li><strong>Everyday work:</strong> Google Drive, Gmail and Google Calendar; Microsoft 365 (SharePoint, OneDrive, Outlook and Teams); Slack; Notion; Dropbox.</li>
+<li><strong>Sales and marketing:</strong> HubSpot for CRM context, Canva for designs, and ready-made skills for analytics, email marketing and ad platforms.</li>
+<li><strong>Projects and delivery:</strong> Atlassian (Jira, Confluence, Bitbucket and Loom), Asana, Linear and Figma.</li>
+<li><strong>Finance and commerce:</strong> Intuit's accountant suite for QuickBooks (beta) and Shopify for running a store.</li>
+<li><strong>Plugins with skills:</strong> department packs such as Small Business, Marketing, Data, Design and Engineering, where the connectors come with instructions for doing the job well.</li>
+</ul>
+
+<p>Some listings are marked <em>Interactive</em>: they display live dashboards, task boards or design tools inside the conversation instead of just returning text.</p>
+
+<h2>Key business benefits</h2>
+
+<h3>1. Answers from your real data, not from memory</h3>
+<p>Ask "what did we agree with this client last quarter?" and Claude can search the email thread, the meeting notes and the CRM record, then give you one answer that says where each part came from. That replaces ten minutes of searching across tabs.</p>
+
+<h3>2. Work that crosses tools gets done in one place</h3>
+<p>A typical admin task touches three systems: read the request in email, check the record in the CRM, update the ticket. With connectors, Claude can do the steps in one conversation, and on Team and Enterprise plans you choose which steps need your approval.</p>
+
+<h3>3. Permissions you already trust</h3>
+<p>Claude gets the access the user already has in each connected app, so it can only see what that person can see. Owners can also set each tool to <em>Always allow</em>, <em>Always ask</em> or <em>Blocked</em> for the whole organisation, and members can't override that.</p>
+
+<h3>4. Your best processes, shared with everyone</h3>
+<p>Package your best person's way of doing a task as a skill, bundle it with the connectors it needs in a plugin, and publish it to your organisation. New starters then follow the same process from day one, and you can see from the plugin's adoption figures who is using it.</p>
+
+<h3>5. One setup across chat, Cowork and code</h3>
+<p>A plugin installed once is available in chat, in Cowork's longer-running tasks and in Claude Code. Business teams and developers use the same connectors without setting them up twice.</p>
+
+<h3>6. Room to connect your own systems</h3>
+<p>If a tool you rely on isn't listed, your developers (or we) can build a connector for it. Any service with an MCP server can be added as a custom connector by its URL, and on Enterprise plans an MCP tunnel can reach systems inside your private network.</p>
+
+<h2>What to put in place first</h2>
+
+<p>Connectors can read, create, change and delete data, so set up the guardrails before you switch them on:</p>
+<ol>
+<li><strong>Pick connectors on purpose.</strong> Anthropic's advice is to connect only the services you trust and need. Directory connectors are reviewed. Custom connectors aren't verified by Anthropic, so treat them like any new supplier.</li>
+<li><strong>Set tool permissions.</strong> On Team and Enterprise plans, block write or delete tools you don't need and set sensitive actions to <em>Always ask</em>. Settings can only reduce what a user can do in the source system, never add to it.</li>
+<li><strong>Think about where data goes.</strong> Data in transit is encrypted, but each connected service processes data on its own infrastructure under its own terms, which may be outside the UK. Check this against your GDPR records and supplier contracts.</li>
+<li><strong>Be careful with shared credentials.</strong> A custom connector set up with one API key gives every member that same access. Use a key limited to what members should see, or use per-person sign-in (OAuth).</li>
+<li><strong>Decide on file access.</strong> File uploads and downloads through connectors are off until an Owner turns them on.</li>
+<li><strong>Watch for prompt injection.</strong> A document or email can contain text written to steer an AI. Keep approval on for actions that move money, contact customers or delete data.</li>
+</ol>
+
+<h2>How to get started</h2>
+
+<p>A sensible pilot takes about two weeks:</p>
+<ol>
+<li><strong>Choose one team and one painful workflow</strong>, for example weekly client reporting or triaging the support inbox.</li>
+<li><strong>Connect only what that workflow needs</strong>, usually email or files plus one line-of-business system.</li>
+<li><strong>Write the process down as a skill</strong>, or start from a department plugin in the marketplace and adapt it.</li>
+<li><strong>Measure</strong> the time per task before and after, and how often a person had to correct Claude.</li>
+<li><strong>Roll out</strong> by publishing the plugin to the organisation, with the permissions you tested.</li>
+</ol>
+
+<h2>How TenthMatrix can help</h2>
+
+<p>We build AI agents, MCP servers and the platforms they run on, and we help organisations adopt Claude safely: choosing connectors, setting permissions, building custom connectors for in-house systems and packaging plugins for teams. If you'd like to connect Claude to your business systems, <a href="/en/contact-us">talk to us</a>.</p>
+
+<h2>More from our Claude news desk</h2>
+<ul>
+<li><a href="/en/technical-notes/claude-connectors-custom-mcp-server-technical-guide">Claude Connectors Technical Guide: Custom Connectors, Remote MCP Servers and Plugins</a></li>
+<li><a href="/en/docs/blogs/claude-code-voice-conversations-desktop-updates-december-2026">Claude Code Now Talks Back: Voice Conversations, Replies While It Works and New Desktop Features</a></li>
+<li><a href="/en/docs/blogs/claude-code-routines-scheduled-cloud-agents">Claude Code Routines: Scheduled Cloud Agents, Sub-Routines and Co-Routines</a></li>
+<li><a href="/en/docs/blogs/claude-code-cowork-chatgpt-business-teams">Claude Code, Claude Cowork &amp; ChatGPT for Business Teams</a></li>
+<li><a href="/en/docs/blogs/mcp-servers-setup-guide-enterprise">MCP Servers: How to Connect AI Models to Your Business Data</a></li>
+<li><a href="/en/docs/blogs/agentic-ai-security-mcp-oauth-vault">Agentic AI Security: MCP OAuth, VPN &amp; HashiCorp Vault Leases</a></li>
+<li><a href="/en/docs/blogs/claude-models-comparison-haiku-sonnet-opus-fable-5-mythos-5">Claude Models Compared: Haiku vs Sonnet vs Opus vs Fable 5 (Mythos 5)</a></li>
+</ul>
+
+<p style="font-size:0.85rem;color:#5b6d72;">Sources: Anthropic's Claude marketplace, connector and plugin documentation and help centre, read on 20 December 2026. Listings and plan features change often, so check the marketplace for what's currently available. Product names are trademarks of their owners. Claude is a trademark of Anthropic. TenthMatrix is not affiliated with Anthropic or the listed vendors.</p>
+
+</article>
