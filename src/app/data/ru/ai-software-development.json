@@ -1,0 +1,278 @@
+{
+  "meta": {
+    "title": "AI-Accelerated Software Development Team: Coding Agents, QA Agent, Gated Releases | TenthMatrix",
+    "description": "Senior engineers with AI coding agents working in parallel around the clock, a QA agent testing every change, and releases that only reach production when QA passes. Measured delivery data, not promises.",
+    "keywords": "software development services, AI software development, AI coding agents, AI agents for business, QA agent, automated testing, continuous delivery, Ring Promoter, DORA metrics, outsourced development team, Claude Code"
+  },
+  "header": {
+    "eyebrow": "AI-accelerated software development",
+    "title": "A software team that keeps shipping while you sleep",
+    "subtitle": "Senior engineers lead. AI coding agents work beside them in parallel, around the clock. A QA agent tests every change, and nothing reaches your users until it passes.",
+    "meta": [
+      "Measured on our own repositories",
+      "Releases gated by QA",
+      "You own the code"
+    ],
+    "cta": [
+      {
+        "label": "Записаться на звонок",
+        "link": "/start-a-project"
+      },
+      {
+        "label": "Посмотреть цифры",
+        "link": "#numbers"
+      }
+    ]
+  },
+  "stats": {
+    "title": "Our last 90 days, measured",
+    "intro": "Taken straight from GitHub across every repository we worked in. These are the numbers we run our own products on.",
+    "items": [
+      {
+        "key": "median",
+        "label": "Медианное время от pull request до слияния"
+      },
+      {
+        "key": "within24h",
+        "label": "Pull requests merged within 24 hours"
+      },
+      {
+        "key": "aiShare",
+        "label": "Коммиты, написанные при участии ИИ-агентов"
+      },
+      {
+        "key": "offHours",
+        "label": "Коммиты с 20:00 до 7:00 UTC"
+      },
+      {
+        "key": "stopped",
+        "label": "Неудачные сборки, остановленные до любой среды"
+      }
+    ]
+  },
+  "team": {
+    "title": "How the team is built",
+    "intro": "You get the judgement of a senior engineer and the stamina of a team that never logs off.",
+    "items": [
+      {
+        "icon": "users",
+        "title": "Senior engineers lead",
+        "description": "A named lead engineer owns your project: the architecture, the plan, the review of every change and the conversation with you. Agents do the typing; people make the decisions."
+      },
+      {
+        "icon": "robot",
+        "title": "Coding agents in parallel",
+        "description": "Several AI coding agents work on separate tasks at the same time, each in its own branch. Work queued in the evening is a reviewed pull request by the morning."
+      },
+      {
+        "icon": "shield-alt",
+        "title": "A QA agent on every change",
+        "description": "A dedicated QA agent writes and runs the tests, checks the change against the brief and reports what it found. Failures go straight back to the coding agent to fix."
+      },
+      {
+        "icon": "code-branch",
+        "title": "Releases gated by Ring Promoter",
+        "description": "Every build moves through development, test, acceptance and production rings. Ring Promoter refuses a promotion until QA has passed, and checks each ring is healthy before the next."
+      }
+    ]
+  },
+  "pipeline": {
+    "title": "From task to production, with a gate at every step",
+    "intro": "A change only moves right when the step before it has passed. Anything that fails goes back to the agents with the reason, and the loop repeats until it is right.",
+    "steps": [
+      {
+        "title": "Plan",
+        "who": "Lead engineer",
+        "text": "Breaks the work into small, testable tasks with clear acceptance criteria."
+      },
+      {
+        "title": "Создание",
+        "who": "Coding agents, in parallel",
+        "text": "Each agent takes a task in its own branch and opens a pull request."
+      },
+      {
+        "title": "Test (тестирование)",
+        "who": "QA agent",
+        "text": "Writes and runs unit, integration and end-to-end tests, and checks the brief."
+      },
+      {
+        "title": "Verify",
+        "who": "CI pipeline",
+        "text": "Build, lint, security scan and the full test suite on every pull request."
+      },
+      {
+        "title": "Review",
+        "who": "Lead engineer",
+        "text": "A person reads the change, the tests and the QA report before merging."
+      },
+      {
+        "title": "Release",
+        "who": "Ring Promoter",
+        "text": "Promotes int → test → acc → prod, only when QA has passed and each ring is healthy."
+      }
+    ],
+    "loop": "Failed? The reason goes back to the coding agent, which fixes it and tries again.",
+    "rings": [
+      "int",
+      "test",
+      "acc",
+      "prod"
+    ],
+    "ringsLabel": "Ring Promoter rings",
+    "gateLabel": "QA passed"
+  },
+  "charts": {
+    "title": "The numbers behind it",
+    "intro": "Interactive charts of our own delivery data. Hover or tap a bar for the figures, or open the table under each chart.",
+    "aiLabel": "AI coding agents",
+    "peopleLabel": "People",
+    "tableLabel": "Show the data as a table",
+    "hours": {
+      "title": "Work happens around the clock",
+      "caption": "Commits by hour of day (UTC, which is UK time in winter), split by who wrote them. Agents keep going after the team logs off.",
+      "xLabel": "Hour of day",
+      "column": "Hour"
+    },
+    "weekly": {
+      "title": "Output grows as agents take on more",
+      "caption": "Commits per week. The AI agents' share has grown from about four in ten to more than six in ten.",
+      "column": "Week starting"
+    },
+    "lead": {
+      "title": "Most changes merge in minutes, not days",
+      "caption": "Pull requests by time from opened to merged.",
+      "series": "Pull requests",
+      "column": "Time to merge",
+      "buckets": [
+        "Under 10 minutes",
+        "10 to 60 minutes",
+        "1 to 8 hours",
+        "8 to 24 hours",
+        "More than a day"
+      ]
+    },
+    "ci": {
+      "title": "The gate catches what it should",
+      "caption": "Every CI run in the period. Failed runs never reached an environment: the change went back to be fixed.",
+      "series": "CI runs",
+      "column": "Outcome",
+      "labels": {
+        "passed": "Passed",
+        "failed": "Failed and stopped",
+        "cancelled": "Cancelled (superseded)"
+      }
+    },
+    "source": "Source: GitHub API across {repos} repositories we worked in, {start} to {end}. A commit counts as AI co-written when it carries a Claude Co-Authored-By trailer. The busiest {capped} repositories hit the API's page limits, so their counts are lower bounds."
+  },
+  "benchmark": {
+    "title": "How it compares with the industry benchmark",
+    "intro": "DORA's State of DevOps research is the most widely used measure of software delivery. Its elite performers ship on demand and get a change to production in under a day.",
+    "columns": [
+      {
+        "key": "measure",
+        "label": "Измерение"
+      },
+      {
+        "key": "elite",
+        "label": "DORA elite performers"
+      },
+      {
+        "key": "us",
+        "label": "TenthMatrix (measured)"
+      }
+    ],
+    "rows": [
+      {
+        "measure": "Lead time for a change",
+        "elite": "Less than one day",
+        "us": "{median} median from pull request to merge; {within24h} merged within a day"
+      },
+      {
+        "measure": "How often we ship",
+        "elite": "On demand, many times a day",
+        "us": "About {perWeek} merges a week, each one built, tested and ready for the int ring"
+      },
+      {
+        "measure": "Build feedback",
+        "elite": "Fast, automated",
+        "us": "{ciMedian} median CI run"
+      },
+      {
+        "measure": "Hours covered",
+        "elite": "Office hours",
+        "us": "Around the clock: {offHours} of commits between 8pm and 7am UTC"
+      }
+    ],
+    "caption": "Our lead time is measured from pull request opened to merged. DORA measures from commit to production, which also includes promotion through the rings."
+  },
+  "benefits": {
+    "title": "What it means for your business",
+    "items": [
+      {
+        "icon": "bolt",
+        "title": "Features in days, not quarters",
+        "description": "Parallel agents and a short review loop turn a backlog into shipped work quickly."
+      },
+      {
+        "icon": "shield-alt",
+        "title": "Quality you can see",
+        "description": "Every change arrives with its tests and a QA report. You can read exactly what was checked."
+      },
+      {
+        "icon": "dollar-sign",
+        "title": "Senior quality at a lower cost",
+        "description": "You pay for senior engineering time, and the agents multiply it."
+      },
+      {
+        "icon": "lock",
+        "title": "You own everything",
+        "description": "Code, tests, pipelines and data live in your repositories and your cloud from day one."
+      }
+    ]
+  },
+  "faq": {
+    "title": "Questions buyers ask",
+    "items": [
+      {
+        "question": "Is code written by AI agents safe to run?",
+        "answer": "Every change is tested by the QA agent, verified by CI and reviewed by a senior engineer before it merges. It then has to pass each Ring Promoter ring before it reaches production. AI writes the first draft; it never skips the checks."
+      },
+      {
+        "question": "Who is accountable for the work?",
+        "answer": "A named lead engineer. They plan the work, review every change and answer to you. The agents are tools the team uses, not a replacement for it."
+      },
+      {
+        "question": "Do agents really work overnight?",
+        "answer": "Yes. Tasks queued at the end of the day run as background agent sessions overnight, and the results are waiting as pull requests for review in the morning. Our commit data above shows the spread across the day."
+      },
+      {
+        "question": "What does the QA agent actually check?",
+        "answer": "It writes tests for the change, runs the unit, integration and end-to-end suites, compares the result with the acceptance criteria and reports anything it could not confirm. A failure sends the change back to be fixed."
+      },
+      {
+        "question": "Can we use our own pipeline instead of Ring Promoter?",
+        "answer": "Yes. We can gate releases in your existing CI/CD, or set up Ring Promoter for you so each environment is promoted only when QA has passed."
+      },
+      {
+        "question": "Who owns the code and the data?",
+        "answer": "You do. Everything is built in your repositories and deployed to your cloud, and we never use it to train models."
+      }
+    ]
+  },
+  "cta": {
+    "title": "Send us the task that's been stuck in your backlog",
+    "description": "We'll reply within one working day with how we'd build it, how long it would take and what it would cost.",
+    "button": "Записаться на звонок",
+    "link": "/start-a-project",
+    "secondary": {
+      "label": "Как мы работаем",
+      "link": "/how-we-work"
+    }
+  },
+  "home": {
+    "eyebrow": "Измеренная поставка",
+    "title": "Команда разработки с ИИ-агентами, которая выпускает код круглосуточно",
+    "lede": "Старшие инженеры руководят, агенты-программисты работают параллельно, QA-агент проверяет каждое изменение, а Ring Promoter выпускает только то, что прошло проверку.",
+    "link": "See the numbers"
+  }
+}

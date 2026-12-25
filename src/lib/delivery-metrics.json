@@ -1,0 +1,243 @@
+{
+  "window": {
+    "start": "2026-09-26",
+    "end": "2026-12-24",
+    "days": 90
+  },
+  "source": "GitHub API: commits, merged pull requests and GitHub Actions runs",
+  "repositories": 59,
+  "capped_repositories": 7,
+  "commits": {
+    "total": 7811,
+    "ai_coauthored": 4648,
+    "ai_share_pct": 59.5,
+    "outside_office_hours_pct": 31.6,
+    "weekend_pct": 22.9,
+    "by_hour_utc": [
+      {
+        "hour": 0,
+        "ai": 106,
+        "people": 93
+      },
+      {
+        "hour": 1,
+        "ai": 63,
+        "people": 78
+      },
+      {
+        "hour": 2,
+        "ai": 25,
+        "people": 50
+      },
+      {
+        "hour": 3,
+        "ai": 33,
+        "people": 18
+      },
+      {
+        "hour": 4,
+        "ai": 57,
+        "people": 17
+      },
+      {
+        "hour": 5,
+        "ai": 114,
+        "people": 86
+      },
+      {
+        "hour": 6,
+        "ai": 295,
+        "people": 175
+      },
+      {
+        "hour": 7,
+        "ai": 420,
+        "people": 238
+      },
+      {
+        "hour": 8,
+        "ai": 368,
+        "people": 197
+      },
+      {
+        "hour": 9,
+        "ai": 216,
+        "people": 184
+      },
+      {
+        "hour": 10,
+        "ai": 279,
+        "people": 198
+      },
+      {
+        "hour": 11,
+        "ai": 282,
+        "people": 211
+      },
+      {
+        "hour": 12,
+        "ai": 264,
+        "people": 194
+      },
+      {
+        "hour": 13,
+        "ai": 225,
+        "people": 122
+      },
+      {
+        "hour": 14,
+        "ai": 188,
+        "people": 108
+      },
+      {
+        "hour": 15,
+        "ai": 245,
+        "people": 160
+      },
+      {
+        "hour": 16,
+        "ai": 246,
+        "people": 132
+      },
+      {
+        "hour": 17,
+        "ai": 187,
+        "people": 153
+      },
+      {
+        "hour": 18,
+        "ai": 178,
+        "people": 105
+      },
+      {
+        "hour": 19,
+        "ai": 136,
+        "people": 108
+      },
+      {
+        "hour": 20,
+        "ai": 206,
+        "people": 139
+      },
+      {
+        "hour": 21,
+        "ai": 158,
+        "people": 125
+      },
+      {
+        "hour": 22,
+        "ai": 177,
+        "people": 141
+      },
+      {
+        "hour": 23,
+        "ai": 180,
+        "people": 131
+      }
+    ],
+    "weekly": [
+      {
+        "week": "2026-09-28",
+        "ai": 199,
+        "people": 265
+      },
+      {
+        "week": "2026-10-05",
+        "ai": 252,
+        "people": 166
+      },
+      {
+        "week": "2026-10-12",
+        "ai": 163,
+        "people": 216
+      },
+      {
+        "week": "2026-10-19",
+        "ai": 131,
+        "people": 159
+      },
+      {
+        "week": "2026-10-26",
+        "ai": 177,
+        "people": 123
+      },
+      {
+        "week": "2026-11-02",
+        "ai": 266,
+        "people": 156
+      },
+      {
+        "week": "2026-11-09",
+        "ai": 366,
+        "people": 325
+      },
+      {
+        "week": "2026-11-16",
+        "ai": 370,
+        "people": 240
+      },
+      {
+        "week": "2026-11-23",
+        "ai": 564,
+        "people": 290
+      },
+      {
+        "week": "2026-11-30",
+        "ai": 532,
+        "people": 222
+      },
+      {
+        "week": "2026-12-07",
+        "ai": 462,
+        "people": 270
+      },
+      {
+        "week": "2026-12-14",
+        "ai": 948,
+        "people": 519
+      }
+    ]
+  },
+  "pull_requests": {
+    "merged": 3005,
+    "merged_per_week": 234,
+    "lead_time_minutes": {
+      "median": 9.6,
+      "p75": 62.3,
+      "p90": 515.8
+    },
+    "merged_within_1h_pct": 74.6,
+    "merged_within_24h_pct": 94.5,
+    "lead_time_buckets": [
+      {
+        "bucket": "Under 10 min",
+        "prs": 1522
+      },
+      {
+        "bucket": "10–60 min",
+        "prs": 721
+      },
+      {
+        "bucket": "1–8 hours",
+        "prs": 452
+      },
+      {
+        "bucket": "8–24 hours",
+        "prs": 144
+      },
+      {
+        "bucket": "Over a day",
+        "prs": 166
+      }
+    ]
+  },
+  "ci": {
+    "runs": 14173,
+    "passed": 10162,
+    "failed_and_stopped": 2718,
+    "cancelled": 921,
+    "pass_rate_pct": 78.9,
+    "median_minutes": 3.1,
+    "p90_minutes": 16.3
+  }
+}
