@@ -127,6 +127,7 @@
     "aiLabel": "AI coding agents",
     "peopleLabel": "People",
     "tableLabel": "Show the data as a table",
+    "totalLabel": "Total",
     "hours": {
       "title": "Work happens around the clock",
       "caption": "Commits by hour of day (UTC, which is UK time in winter), split by who wrote them. Agents keep going after the team logs off.",
@@ -162,7 +163,7 @@
         "cancelled": "Cancelled (superseded)"
       }
     },
-    "source": "Source: GitHub API across {repos} repositories we worked in, {start} to {end}. A commit counts as AI co-written when it carries a Claude Co-Authored-By trailer. The busiest {capped} repositories hit the API's page limits, so their counts are lower bounds."
+    "sourceNote": "Source: GitHub API across {repos} repositories we worked in, {start} to {end}. A commit counts as AI co-written when it carries a Claude Co-Authored-By trailer. The busiest {capped} repositories hit the API's page limits, so their counts are lower bounds."
   },
   "benchmark": {
     "title": "How it compares with the industry benchmark",
