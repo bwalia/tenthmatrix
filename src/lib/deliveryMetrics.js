@@ -12,7 +12,7 @@ export function headlineFigures(uiLocale) {
   const locale = intlLocale(uiLocale);
   const pc = (v) => new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(v / 100);
   const num = (v) => new Intl.NumberFormat(locale).format(v);
-  const mins = (v) => `${num(Math.round(v))} min`;
+  const mins = (v) => new Intl.NumberFormat(locale, { style: 'unit', unit: 'minute', unitDisplay: 'short' }).format(Math.round(v));
   const pr = metrics.pull_requests;
   return {
     median: mins(pr.lead_time_minutes.median),

@@ -63,7 +63,7 @@ export default async function AiSoftwareDevelopmentPage({ params }) {
     { label: c.ci.labels.failed, value: metrics.ci.failed_and_stopped, tone: 'alt' },
     { label: c.ci.labels.cancelled, value: metrics.ci.cancelled, tone: 'muted' },
   ];
-  const source = fill(c.source, {
+  const source = fill(c.sourceNote, {
     repos: metrics.repositories,
     capped: metrics.capped_repositories,
     start: day(metrics.window.start, { dateStyle: 'long' }),
@@ -112,6 +112,7 @@ export default async function AiSoftwareDevelopmentPage({ params }) {
               title={c.hours.title}
               column={c.hours.column}
               tableLabel={c.tableLabel}
+              totalLabel={c.totalLabel}
               locale={locale}
             />
           </article>
@@ -125,6 +126,7 @@ export default async function AiSoftwareDevelopmentPage({ params }) {
               title={c.weekly.title}
               column={c.weekly.column}
               tableLabel={c.tableLabel}
+              totalLabel={c.totalLabel}
               locale={locale}
             />
           </article>
