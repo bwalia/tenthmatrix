@@ -1,6 +1,8 @@
 use crate::error::{AppError, AppResult};
+use crate::services::sessions;
 use crate::state::AppState;
 use chrono::{DateTime, Utc};
+use sqlx::PgConnection;
 use uuid::Uuid;
 use vpn10x_types::{CreateUserRequest, UpdateUserRequest, User, UserRole};
 
@@ -119,64 +121,43 @@ impl UserService {
     }
 
     pub async fn update(&self, id: Uuid, req: UpdateUserRequest) -> AppResult<Option<User>> {
-        let row: Option<(
-            Uuid,
-            String,
-            Option<String>,
-            Option<String>,
-            bool,
-            String,
-            DateTime<Utc>,
-            DateTime<Utc>,
-        )> = sqlx::query_as(
+        let mut tx = self.state.db.begin().await?;
+        let changed = sqlx::query(
             r#"
-                UPDATE users SET
-                  display_name = COALESCE($2, display_name),
-                  active = COALESCE($3, active),
-                  role = COALESCE($4, role),
-                  updated_at = NOW()
-                WHERE id = $1
-                RETURNING id, email, display_name, external_id, active, role, created_at, updated_at
-                "#,
+            UPDATE users SET
+              display_name = COALESCE($2, display_name),
+              role = COALESCE($3, role),
+              updated_at = NOW()
+            WHERE id = $1
+            "#,
         )
         .bind(id)
         .bind(&req.display_name)
-        .bind(req.active)
         .bind(req.role.map(|r| r.as_str()))
-        .fetch_optional(&self.state.db)
+        .execute(&mut *tx)
         .await?;
-
-        // Disabling an account has to reach the data plane, not just the
-        // directory: an active session keeps working until its peer is removed
-        // from the gateway.
-        if req.active == Some(false) {
-            crate::services::sessions::SessionService::new(self.state.clone())
-                .revoke_user_sessions(id)
-                .await?;
+        if changed.rows_affected() == 0 {
+            return Ok(None);
         }
-
-        Ok(row.map(
-            |(id, email, display_name, external_id, active, role, created_at, updated_at)| User {
-                id,
-                email,
-                display_name,
-                external_id,
-                active,
-                role: UserRole::from_db(&role),
-                created_at,
-                updated_at,
-            },
-        ))
+        match req.active {
+            Some(true) => enable(&mut tx, id).await?,
+            Some(false) => {
+                disable(&mut tx, id, DisabledBy::Admin).await?;
+            }
+            None => {}
+        }
+        tx.commit().await?;
+        self.get(id).await
     }
 
     pub async fn delete(&self, id: Uuid) -> AppResult<bool> {
-        crate::services::sessions::SessionService::new(self.state.clone())
-            .revoke_user_sessions(id)
-            .await?;
+        let mut tx = self.state.db.begin().await?;
+        disable(&mut tx, id, DisabledBy::Admin).await?;
         let r = sqlx::query("DELETE FROM users WHERE id = $1")
             .bind(id)
-            .execute(&self.state.db)
+            .execute(&mut *tx)
             .await?;
+        tx.commit().await?;
         Ok(r.rows_affected() > 0)
     }
 
@@ -202,4 +183,56 @@ impl UserService {
             },
         ))
     }
+}
+
+/// Whose decision it was to switch an account off. Directory sync may undo its
+/// own, never an administrator's.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DisabledBy {
+    Admin,
+    Directory,
+}
+
+/// Cut someone off everywhere: the account, every sign-in, every tunnel.
+/// Returns how many live sessions ended.
+///
+/// Sign-in tokens are deleted rather than left to be refused, so that restoring
+/// the account later does not bring back credentials issued before.
+pub async fn disable(tx: &mut PgConnection, id: Uuid, by: DisabledBy) -> AppResult<u64> {
+    // The row lock is what a concurrent connect waits on, or is waited on by.
+    sqlx::query(
+        r#"
+        UPDATE users SET
+          active = FALSE,
+          disabled_by = CASE WHEN $2 = 'admin' OR disabled_by IS NULL THEN $2 ELSE disabled_by END,
+          disabled_at = COALESCE(disabled_at, NOW()),
+          updated_at = NOW()
+        WHERE id = $1
+        "#,
+    )
+    .bind(id)
+    .bind(match by {
+        DisabledBy::Admin => "admin",
+        DisabledBy::Directory => "directory",
+    })
+    .execute(&mut *tx)
+    .await?;
+    for table in ["access_tokens", "oidc_cli_exchanges"] {
+        sqlx::query(&format!("DELETE FROM {table} WHERE user_id = $1"))
+            .bind(id)
+            .execute(&mut *tx)
+            .await?;
+    }
+    sessions::end_user_sessions(tx, id).await
+}
+
+pub async fn enable(tx: &mut PgConnection, id: Uuid) -> AppResult<()> {
+    sqlx::query(
+        "UPDATE users SET active = TRUE, disabled_by = NULL, disabled_at = NULL, \
+         updated_at = NOW() WHERE id = $1",
+    )
+    .bind(id)
+    .execute(tx)
+    .await?;
+    Ok(())
 }

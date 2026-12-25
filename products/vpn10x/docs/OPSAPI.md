@@ -2,6 +2,9 @@
 
 OpsAPI remains the identity source of truth. It calls VPN10x; VPN10x does not drive OpsAPI CRUD in MVP.
 
+Running an organisation day to day (the dashboard, following the workspace's joiners
+and leavers) is in [ADMINISTRATION.md](ADMINISTRATION.md).
+
 ## Direction
 
 ```text
@@ -48,7 +51,7 @@ it is generated from the database schema and is not a usable contract.
 | Interactive login | `POST /auth/login` → **mandatory email-OTP 2FA**, returning `requires_2fa` and a session token, never a JWT. `POST /auth/2fa/verify` completes it |
 | Machine credentials | API keys prefixed `opsk_`, bound to one namespace, carrying scopes; refused with another namespace's header |
 | Token format | `HS256`, shared `JWT_SECRET_KEY`. Claims nested under `userinfo`; `iss` is the string `"opsapi"`; no `aud` |
-| OIDC provider surface | None — no discovery, no JWKS, no `/authorize` |
+| OIDC provider surface | Since OpsAPI's `oidc-provider` migration: discovery, ES256 JWKS, authorization code with PKCE. Off (503) until its signing key is set. Older versions: none |
 | SCIM | `/scim/v2/Users` and `/scim/v2/Groups` (lowercase path) |
 | Directory | `/api/v2/users`, `/api/v2/groups`, `/api/v2/roles`, `/api/v2/permissions` |
 | Request encoding | `/auth/login` reads **form-encoded** parameters; a JSON body is silently ignored |
@@ -58,6 +61,24 @@ Because tokens are symmetric, anything able to validate an OpsAPI token can also
 mint one. VPN10x therefore does not hold `JWT_SECRET_KEY` and does not validate
 OpsAPI JWTs — see
 [ADR-0003](decisions/0003-opsapi-is-a-directory-not-a-provider.md).
+
+## Signing in through OpsAPI's OIDC provider
+
+The preferred way, where OpsAPI has it. Passwords stay on OpsAPI's own pages, and the
+id_token is signed with a key only OpsAPI holds, so VPN10x can check one without being
+able to make one ([ADR-0007](decisions/0007-opsapi-can-be-the-oidc-provider.md)).
+
+1. In OpsAPI, set `OIDC_SIGNING_KEY`, `OIDC_SIGNING_KEY_ID` and `OPSAPI_PUBLIC_URL`
+   (its `docs/OIDC_PROVIDER.md` says how).
+2. As an owner of the workspace, `POST /api/v2/sso/oidc/clients` with
+   `{"name": "VPN", "client_type": "confidential", "redirect_uris": ["https://vpn.example.com/auth/oidc/callback"]}`.
+   The secret is shown once.
+3. Configure `identity.oidc` as in
+   [ADMINISTRATION.md](ADMINISTRATION.md#opsapi-as-the-identity-provider).
+
+Only active members of the client's workspace can sign in. A person whose email OpsAPI
+has not verified is refused here. OpsAPI does not tell VPN10x when someone leaves:
+turn on `sync`, or `verify_on_connect`, or both.
 
 ## Signing in with an OpsAPI account
 

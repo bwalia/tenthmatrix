@@ -280,3 +280,21 @@ export function chooseSelection(status, current) {
   if (status.profile && names.includes(status.profile.name)) return status.profile.name;
   return names[0] ?? "section:organisation";
 }
+
+// A proposal from the assistant, as a card. The summary is the control plane's
+// own description of the change, not the model's; the names are the change's.
+export function proposalCard(proposal) {
+  const { kind, emails = [] } = proposal.change ?? {};
+  return {
+    summary: proposal.summary,
+    people: emails.length > 1 ? emails : [],
+    danger: kind === "offboard" || kind === "revoke_device",
+  };
+}
+
+export function outcomeLines(done) {
+  return (done?.result ?? []).map((o) => ({
+    text: o.subject ? `${o.subject}: ${o.message}` : o.message,
+    tone: o.ok ? "ok" : "bad",
+  }));
+}

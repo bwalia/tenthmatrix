@@ -4,12 +4,14 @@ use crate::services::gateways::GatewayService;
 use crate::state::AppState;
 use axum::{
     extract::{Path, State},
+    http::StatusCode,
+    response::{IntoResponse, Response},
     Json,
 };
 use uuid::Uuid;
 use vpn10x_types::{
     Gateway, GatewayConfig, GatewayHeartbeatRequest, RegisterGatewayRequest,
-    RegisterGatewayResponse, RotateGatewayTokenResponse,
+    RegisterGatewayResponse, RotateGatewayTokenResponse, SKIP_UNCHANGED_HEADER,
 };
 
 /// The gateway inventory maps names to endpoints and public keys, which is the
@@ -70,11 +72,17 @@ pub async fn config(
     ))
 }
 
+/// Report in, and learn of any change.
+///
+/// A gateway that sends `x-vpn10x-skip-unchanged` is answered `204 No Content`
+/// when it already runs the current version. Older gateways do not send it and
+/// keep getting the full configuration.
 pub async fn heartbeat(
     State(state): State<AppState>,
     gw: GatewayAuth,
+    headers: axum::http::HeaderMap,
     Json(body): Json<GatewayHeartbeatRequest>,
-) -> AppResult<Json<GatewayConfig>> {
+) -> AppResult<Response> {
     tracing::debug!(
         gateway = %gw.name,
         gateway_id = %gw.gateway_id,
@@ -82,11 +90,16 @@ pub async fn heartbeat(
         healthy = body.healthy,
         "gateway heartbeat"
     );
-    Ok(Json(
-        GatewayService::new(state)
-            .heartbeat(gw.gateway_id, body)
-            .await?,
-    ))
+    let skip_unchanged = headers.contains_key(SKIP_UNCHANGED_HEADER);
+    Ok(
+        match GatewayService::new(state)
+            .heartbeat(gw.gateway_id, body, skip_unchanged)
+            .await?
+        {
+            Some(config) => Json(config).into_response(),
+            None => StatusCode::NO_CONTENT.into_response(),
+        },
+    )
 }
 
 /// Issue a fresh credential for a gateway, invalidating the previous one.

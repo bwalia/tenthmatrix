@@ -1,5 +1,6 @@
 use crate::error::{AppError, AppResult};
 use crate::services::audit::{AuditEntry, AuditService};
+use crate::services::sessions;
 use crate::state::{constant_time_eq, generate_token, hash_token, AppState};
 use chrono::{DateTime, Duration, Utc};
 use uuid::Uuid;
@@ -222,23 +223,62 @@ impl GatewayService {
         }))
     }
 
+    /// Record a heartbeat and answer with the configuration — or `None` when
+    /// `skip_unchanged` and the gateway already runs the current version.
+    ///
+    /// With ten thousand peers the configuration is megabytes; sending it every
+    /// few seconds to say nothing has changed is most of the load a control
+    /// plane would carry.
     pub async fn heartbeat(
         &self,
         id: Uuid,
         req: GatewayHeartbeatRequest,
-    ) -> AppResult<GatewayConfig> {
-        sqlx::query(
-            "UPDATE gateways SET last_heartbeat_at = NOW(), updated_at = NOW() WHERE id = $1",
+        skip_unchanged: bool,
+    ) -> AppResult<Option<GatewayConfig>> {
+        self.expire(id).await?;
+        let (name, version): (String, i64) = sqlx::query_as(
+            "UPDATE gateways SET last_heartbeat_at = NOW(), healthy = $2, peer_count = $3, \
+             applied_version = $4 WHERE id = $1 RETURNING name, config_version",
         )
         .bind(id)
-        .execute(&self.state.db)
+        .bind(req.healthy)
+        .bind(req.peer_count)
+        .bind(req.config_version)
+        .fetch_one(&self.state.db)
         .await?;
-        metrics::gauge!("vpn10x_gateway_health").set(if req.healthy { 1.0 } else { 0.0 });
-        metrics::gauge!("vpn10x_gateway_peers").set(req.peer_count as f64);
-        self.config(id).await
+        metrics::gauge!("vpn10x_gateway_health", "gateway" => name.clone()).set(if req.healthy {
+            1.0
+        } else {
+            0.0
+        });
+        metrics::gauge!("vpn10x_gateway_peers", "gateway" => name).set(req.peer_count as f64);
+        if skip_unchanged && req.config_version == version {
+            return Ok(None);
+        }
+        self.config(id).await.map(Some)
+    }
+
+    /// End this gateway's expired sessions. Doing so bumps its configuration
+    /// version, which is what makes the gateway drop the peers: an expiry the
+    /// version did not reflect would leave the tunnel up.
+    async fn expire(&self, id: Uuid) -> AppResult<()> {
+        let mut tx = self.state.db.begin().await?;
+        let due: Vec<Uuid> = sqlx::query_scalar(
+            "SELECT id FROM sessions WHERE gateway_id = $1 AND status = 'active' \
+             AND expires_at <= NOW() FOR UPDATE SKIP LOCKED",
+        )
+        .bind(id)
+        .fetch_all(&mut *tx)
+        .await?;
+        sessions::end_sessions(&mut tx, &due, "expired").await?;
+        tx.commit().await?;
+        Ok(())
     }
 
     pub async fn config(&self, id: Uuid) -> AppResult<GatewayConfig> {
+        self.expire(id).await?;
+        // Read before the peers: a change that lands in between is then sent
+        // under an older version and sent again next time, never missed.
         let gw = self.get(id).await?.ok_or(AppError::NotFound)?;
         let network_id = gw
             .network_id
@@ -246,21 +286,6 @@ impl GatewayService {
         let cidr: String = sqlx::query_scalar("SELECT cidr::text FROM networks WHERE id = $1")
             .bind(network_id)
             .fetch_one(&self.state.db)
-            .await?;
-
-        // Expire stale sessions
-        sqlx::query(
-            r#"
-            UPDATE sessions SET status = 'expired'
-            WHERE gateway_id = $1 AND status = 'active' AND expires_at < NOW()
-            "#,
-        )
-        .bind(id)
-        .execute(&self.state.db)
-        .await?;
-        sqlx::query("DELETE FROM wireguard_peers WHERE gateway_id = $1 AND expires_at < NOW()")
-            .bind(id)
-            .execute(&self.state.db)
             .await?;
 
         let peer_rows: Vec<(Uuid, String, Vec<ipnetwork::IpNetwork>, Uuid, DateTime<Utc>)> =

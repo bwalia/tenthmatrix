@@ -58,6 +58,7 @@ pub fn test_config() -> Config {
                 native_schemes: vec!["io.vpn10x.zerotrust".into()],
                 clock_skew_secs: 60,
                 internal_url: None,
+                subject_is_external_id: false,
             },
             dev_login_enabled: false,
             admission: Default::default(),
@@ -79,6 +80,7 @@ pub fn test_config() -> Config {
         // Rate limiting is off in the harness: these tests fire many requests
         // from one address, and a 429 would mask the status code under test.
         security: SecurityConfig::disabled(),
+        assistant: Default::default(),
     }
 }
 

@@ -58,7 +58,9 @@ pub async fn check_control_plane(http: &reqwest::Client, control_url: &str) -> R
     match response.json::<Health>().await {
         Ok(h) if h.status == "ok" => Ok(()),
         Ok(h) => bail!("the control plane at {base} reports status `{}`", h.status),
-        Err(_) => bail!("{base} answered, but it is not a VPN10x control plane. Check the address."),
+        Err(_) => {
+            bail!("{base} answered, but it is not a VPN10x control plane. Check the address.")
+        }
     }
 }
 

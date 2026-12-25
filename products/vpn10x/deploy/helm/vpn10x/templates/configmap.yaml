@@ -40,6 +40,7 @@ data:
           {{- end }}
         redirect_uri: "{{ .Values.config.publicUrl }}/auth/oidc/callback"
         clock_skew_secs: {{ .Values.config.oidc.clockSkewSecs }}
+        subject_is_external_id: {{ .Values.config.oidc.subjectIsExternalId }}
         {{- with .Values.config.oidc.internalUrl }}
         internal_url: {{ . | quote }}
         {{- end }}
@@ -70,7 +71,25 @@ data:
           - {{ . | quote }}
           {{- end }}
         {{- end }}
+        sync:
+          enabled: {{ .Values.config.opsapi.sync.enabled }}
+          interval_secs: {{ .Values.config.opsapi.sync.intervalSecs }}
+          role_groups: {{ .Values.config.opsapi.sync.roleGroups | toJson }}
+          max_removal_percent: {{ .Values.config.opsapi.sync.maxRemovalPercent }}
+          min_removal_limit: {{ .Values.config.opsapi.sync.minRemovalLimit }}
       {{- end }}
+
+    {{- if .Values.config.assistant.enabled }}
+
+    assistant:
+      enabled: true
+      api_key: "${VPN10X_ASSISTANT_API_KEY}"
+      model: {{ .Values.config.assistant.model | quote }}
+      {{- with .Values.config.assistant.baseUrl }}
+      base_url: {{ . | quote }}
+      {{- end }}
+      daily_messages: {{ .Values.config.assistant.dailyMessages }}
+    {{- end }}
 
     wireguard:
       default_port: {{ .Values.config.wireguard.defaultPort }}
@@ -80,6 +99,7 @@ data:
       path: {{ .Values.config.gitops.path | quote }}
 
     security:
+      trusted_proxies: {{ .Values.config.trustedProxies | toJson }}
       rate_limit:
         auth:
           enabled: {{ .Values.config.rateLimit.auth.enabled }}

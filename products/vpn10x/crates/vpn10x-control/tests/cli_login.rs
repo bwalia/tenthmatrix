@@ -412,7 +412,11 @@ async fn the_code_itself_is_never_stored(pool: PgPool) {
 /// accept should stop the deployment, not fail one login at a time.
 #[test]
 fn a_reverse_domain_scheme_is_accepted() {
-    for good in ["io.vpn10x.zerotrust", "com.example.vpn", "org.example.app-two"] {
+    for good in [
+        "io.vpn10x.zerotrust",
+        "com.example.vpn",
+        "org.example.app-two",
+    ] {
         assert!(
             vpn10x_control::config::validate_native_scheme(good).is_ok(),
             "{good} should be allowed"
@@ -446,7 +450,12 @@ fn an_uppercase_scheme_is_refused_rather_than_never_matching() {
 
 #[test]
 fn a_scheme_that_is_not_a_scheme_is_refused() {
-    for bad in ["1.example.app", "io.vpn10x zerotrust", "io.vpn10x/zerotrust", ""] {
+    for bad in [
+        "1.example.app",
+        "io.vpn10x zerotrust",
+        "io.vpn10x/zerotrust",
+        "",
+    ] {
         assert!(
             vpn10x_control::config::validate_native_scheme(bad).is_err(),
             "{bad:?}"

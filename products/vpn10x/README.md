@@ -77,7 +77,7 @@ database, so `make test` brings a throwaway PostgreSQL up first.
 - [Install](docs/INSTALL.md) · [Client](docs/CLIENT.md) · [Desktop](docs/DESKTOP.md) · [DNS overrides](docs/DNS.md) · [iOS and macOS](docs/IOS.md) · [Posture](docs/POSTURE.md)
 - [Authorization](docs/AUTHORIZATION.md)
 - [Security](docs/SECURITY.md) · [Threat model](docs/THREAT-MODEL.md)
-- [Operations](docs/OPERATIONS.md) · [Upgrading](docs/UPGRADING.md) · [Troubleshooting](docs/TROUBLESHOOTING.md)
+- [Administration: dashboard, assistant, onboarding, scale](docs/ADMINISTRATION.md) · [Operations](docs/OPERATIONS.md) · [Upgrading](docs/UPGRADING.md) · [Troubleshooting](docs/TROUBLESHOOTING.md)
 - [GitOps](docs/GITOPS.md)
 - [API](docs/API.md)
 - [OpsAPI integration](docs/OPSAPI.md) · [SCIM](docs/SCIM.md) · [OIDC](docs/OIDC.md)

@@ -190,3 +190,60 @@ async fn the_upgrade_applies_to_an_empty_database(pool: PgPool) {
     assert_eq!(seq, 1);
     assert_eq!(prev, "0".repeat(64));
 }
+
+/// 007 makes rules of things earlier releases broke: one live tunnel per device
+/// and network, and no address held by a session that has ended. An existing
+/// database has both, and must come through with its newest tunnel intact.
+#[sqlx::test]
+async fn upgrading_to_007_tidies_what_earlier_releases_left(pool: PgPool) {
+    let migrator = Migrator::new(Path::new("../../migrations")).await.unwrap();
+    for m in migrator.iter().filter(|m| m.version < 7) {
+        sqlx::raw_sql(&m.sql).execute(&pool).await.unwrap();
+    }
+    sqlx::raw_sql(
+        r#"
+        INSERT INTO networks (id, name, cidr) VALUES (gen_random_uuid(), 'n', '10.0.0.0/24');
+        INSERT INTO users (email, active) VALUES ('a@example.com', TRUE), ('gone@example.com', FALSE);
+        INSERT INTO devices (user_id, name, platform, wireguard_public_key)
+            SELECT id, 'd', 'linux', email FROM users;
+        INSERT INTO gateways (name, public_key, endpoint, network_id, registration_token_hash)
+            SELECT 'g', 'g', 'g:1', id, 'g' FROM networks;
+        INSERT INTO sessions (user_id, device_id, gateway_id, network_id, assigned_ip, status,
+                              created_at, expires_at)
+            SELECT u.id, d.id, g.id, n.id, ('10.0.0.' || i || '/32')::cidr,
+                   CASE WHEN i = 13 THEN 'revoked' ELSE 'active' END,
+                   NOW() - (i || ' minutes')::interval,
+                   CASE WHEN i = 12 THEN NOW() - INTERVAL '1 hour' ELSE NOW() + INTERVAL '1 hour' END
+            FROM generate_series(10, 13) i, users u JOIN devices d ON d.user_id = u.id, gateways g, networks n
+            WHERE u.email = 'a@example.com';
+        INSERT INTO ipam_allocations (network_id, address, session_id)
+            SELECT network_id, assigned_ip, id FROM sessions;
+        INSERT INTO wireguard_peers (session_id, gateway_id, device_id, public_key, allowed_ips, expires_at)
+            SELECT id, gateway_id, device_id, 'a@example.com', ARRAY[assigned_ip], expires_at
+            FROM sessions WHERE status = 'active';
+        "#,
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
+
+    let seven = migrator.iter().find(|m| m.version == 7).unwrap();
+    let mut tx = pool.begin().await.unwrap();
+    sqlx::raw_sql(&seven.sql).execute(&mut *tx).await.unwrap();
+    tx.commit().await.unwrap();
+
+    let live: Vec<String> =
+        sqlx::query_scalar("SELECT host(assigned_ip) FROM sessions WHERE status = 'active'")
+            .fetch_all(&pool)
+            .await
+            .unwrap();
+    assert_eq!(live, ["10.0.0.10"], "the newest tunnel stays up");
+    let (peers, addresses, by): (i64, i64, String) = sqlx::query_as(
+        "SELECT (SELECT COUNT(*) FROM wireguard_peers), (SELECT COUNT(*) FROM ipam_allocations), \
+         (SELECT disabled_by FROM users WHERE NOT active)",
+    )
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!((peers, addresses, by.as_str()), (1, 1, "admin"));
+}

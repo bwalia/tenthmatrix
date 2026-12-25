@@ -17,6 +17,8 @@ import {
   tunnelList,
   tunnelDetail,
   chooseSelection,
+  proposalCard,
+  outcomeLines,
 } from "./view.js";
 
 const POLL_INTERVAL_MS = 5000;
@@ -27,6 +29,7 @@ const panels = {
   edit: el("edit-panel"),
   empty: el("empty-panel"),
   organisation: el("organisation-panel"),
+  assistant: el("assistant-panel"),
   dns: el("dns-panel"),
   posture: el("posture-panel"),
 };
@@ -255,6 +258,110 @@ function renderOrganisation(status) {
   void renderNetworkChoices(!up);
 }
 
+// --- assistant ---------------------------------------------------------------
+
+let assistantFor = null;
+let conversation = null;
+
+// Offered only when the control plane says this person has one. Asked once per
+// sign-in, not on every poll.
+async function loadAssistant(status) {
+  const who = status.user ? `${status.control_url} ${status.user}` : null;
+  if (who === assistantFor) return;
+  assistantFor = who;
+  newConversation();
+  let available = false;
+  if (who) {
+    try {
+      available = (await invoke("assistant_status")).available === true;
+    } catch {
+      // Not offered, then.
+    }
+  }
+  if (who !== assistantFor) return;
+  el("assistant-item").hidden = !available;
+  if (!available && selected === "section:assistant") select("section:organisation");
+}
+
+function newConversation() {
+  conversation = null;
+  el("assistant-log").replaceChildren();
+}
+
+function say(className, text, into = el("assistant-log")) {
+  const p = document.createElement("p");
+  p.className = className;
+  p.textContent = text;
+  into.append(p);
+  p.scrollIntoView({ block: "end" });
+  return p;
+}
+
+function showProposal(proposal) {
+  const view = proposalCard(proposal);
+  const card = document.createElement("div");
+  card.className = "card";
+  say("strong", view.summary, card);
+  for (const person of view.people) say("person", person, card);
+  const row = document.createElement("div");
+  row.className = "row";
+  const decide = (label, className, work) => {
+    const button = document.createElement("button");
+    button.textContent = label;
+    button.className = className;
+    button.addEventListener("click", async () => {
+      for (const b of row.children) b.disabled = true;
+      let lines;
+      try {
+        lines = await work();
+      } catch (error) {
+        lines = [{ text: error.message ?? String(error), tone: "bad" }];
+      }
+      row.remove();
+      for (const line of lines) say(line.tone, line.text, card);
+    });
+    row.append(button);
+  };
+  decide("Confirm", view.danger ? "danger" : "", async () =>
+    outcomeLines(await invoke("assistant_confirm", { id: proposal.id })));
+  decide("Reject", "secondary", async () => {
+    await invoke("assistant_reject", { id: proposal.id });
+    return [{ text: "Rejected", tone: "muted" }];
+  });
+  card.append(row);
+  el("assistant-log").append(card);
+  card.scrollIntoView({ block: "end" });
+}
+
+async function askAssistant(event) {
+  event.preventDefault();
+  const input = el("assistant-input");
+  const message = input.value.trim();
+  if (!message || el("assistant-send").disabled) return;
+  el("assistant-send").disabled = true;
+  input.value = "";
+  say("me", message);
+  const waiting = say("muted", "Working…");
+  try {
+    const reply = await invoke("assistant_ask", { message, conversation });
+    conversation = reply.conversation_id;
+    if (reply.text) say("them", reply.text);
+    reply.proposals.forEach(showProposal);
+  } catch (error) {
+    say("bad", error.message ?? String(error));
+    input.value = message;
+  } finally {
+    waiting.remove();
+    el("assistant-send").disabled = false;
+  }
+}
+
+el("assistant-form").addEventListener("submit", askAssistant);
+el("assistant-new").addEventListener("click", newConversation);
+el("assistant-input").addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && !event.shiftKey && !event.isComposing) askAssistant(event);
+});
+
 // --- DNS and posture ---------------------------------------------------------
 
 const POSTURE_CLASS = { pass: "ok", fail: "bad", unknown: "warn", unsupported: "muted" };
@@ -323,9 +430,12 @@ function renderAll(status) {
   selected = chooseSelection(status, selected);
   renderSidebar(status);
 
+  void loadAssistant(status);
   if (selected === "section:organisation") {
     renderOrganisation(status);
     showOnly("organisation");
+  } else if (selected === "section:assistant") {
+    showOnly("assistant");
   } else if (selected === "section:dns") {
     showOnly("dns");
   } else if (selected === "section:posture") {

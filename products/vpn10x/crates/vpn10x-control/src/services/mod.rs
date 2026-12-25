@@ -1,9 +1,13 @@
+pub mod access;
+pub mod assistant;
 pub mod audit;
 pub mod devices;
+pub mod directory;
 pub mod gateways;
 pub mod gitops;
 pub mod groups;
 pub mod ipam;
 pub mod networks;
+pub mod reconciler;
 pub mod sessions;
 pub mod users;

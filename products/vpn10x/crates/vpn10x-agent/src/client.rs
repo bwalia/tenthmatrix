@@ -14,7 +14,7 @@ use crate::state::AgentState;
 use crate::tunnel::{self, Escalation, TunnelState};
 
 pub struct ControlClient {
-    http: reqwest::Client,
+    pub(crate) http: reqwest::Client,
 }
 
 impl ControlClient {
@@ -295,7 +295,7 @@ impl Default for ControlClient {
     }
 }
 
-fn auth_headers(state: &AgentState) -> Result<HeaderMap> {
+pub(crate) fn auth_headers(state: &AgentState) -> Result<HeaderMap> {
     let token = state
         .access_token
         .as_ref()
