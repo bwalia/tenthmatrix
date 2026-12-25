@@ -370,6 +370,41 @@ fn cli_location() -> Option<String> {
     find_cli().map(|p| p.display().to_string())
 }
 
+/// The arguments and stdin for a message to the assistant. The message goes on
+/// stdin, like a password: it names people, and argv is visible to every user
+/// on the machine.
+fn assistant_ask_call(message: &str, conversation: Option<&str>) -> (Vec<String>, String) {
+    let mut args = vec!["assistant".into(), "ask".into(), "--json".into()];
+    if let Some(id) = conversation {
+        args.push(format!("--conversation={id}"));
+    }
+    (args, message.into())
+}
+
+/// Whether to offer the assistant: only administrators have one.
+#[tauri::command]
+async fn assistant_status() -> Result<serde_json::Value, CliError> {
+    run_json(&["assistant", "status"]).await
+}
+
+#[tauri::command]
+async fn assistant_ask(
+    message: String,
+    conversation: Option<String>,
+) -> Result<serde_json::Value, CliError> {
+    run_call(assistant_ask_call(&message, conversation.as_deref())).await
+}
+
+#[tauri::command]
+async fn assistant_confirm(id: String) -> Result<serde_json::Value, CliError> {
+    run_json(&["assistant", "confirm", "--json", "--", &id]).await
+}
+
+#[tauri::command]
+async fn assistant_reject(id: String) -> Result<(), CliError> {
+    run(&["assistant", "reject", "--", &id]).await.map(|_| ())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run_app() {
     tauri::Builder::default()
@@ -395,6 +430,10 @@ pub fn run_app() {
             dns_remove,
             dns_enable,
             dns_disable,
+            assistant_status,
+            assistant_ask,
+            assistant_confirm,
+            assistant_reject,
             cli_location
         ])
         .run(tauri::generate_context!())
@@ -471,6 +510,14 @@ mod tests {
 
         std::env::remove_var(CLI_ENV);
         let _ = std::fs::remove_file(cli);
+    }
+
+    #[test]
+    fn a_message_to_the_assistant_stays_out_of_argv() {
+        let (args, input) = assistant_ask_call("--offboard bob@example.com", Some("c-1"));
+        assert!(args.iter().all(|a| !a.contains("bob")), "{args:?}");
+        assert!(args.contains(&"--conversation=c-1".to_string()));
+        assert_eq!(input, "--offboard bob@example.com");
     }
 
     #[test]

@@ -13,7 +13,9 @@ use axum::{
 };
 use serde::Deserialize;
 use uuid::Uuid;
-use vpn10x_types::{CreateGroupRequest, CreateUserRequest, Group, Session, UpdateUserRequest, User};
+use vpn10x_types::{
+    CreateGroupRequest, CreateUserRequest, Group, Session, UpdateUserRequest, User,
+};
 
 pub fn router() -> Router<AppState> {
     Router::new()

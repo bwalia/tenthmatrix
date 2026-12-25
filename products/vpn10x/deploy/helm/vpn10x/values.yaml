@@ -47,6 +47,8 @@ ingress:
     # The control plane speaks plain HTTP and must never be reachable without
     # TLS in front of it. Session bearer tokens travel on these requests.
     nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+    # The assistant may look several things up before it answers.
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "180"
   host: vpn.example.com
   tls:
     enabled: true
@@ -130,6 +132,9 @@ config:
     scopes: [openid, profile, email]
     # Tolerance when comparing an id_token's exp and iat to local time.
     clockSkewSecs: 60
+    # Set when OpsAPI is the provider: its `sub` is the person's OpsAPI id, so
+    # logins find the account directory sync made, whatever their address.
+    subjectIsExternalId: false
     # Set when the control plane reaches the provider at an address other than
     # the issuer — an in-cluster provider on service DNS whose tokens name the
     # public hostname. Only the address dialled changes; the issuer is still
@@ -163,6 +168,28 @@ config:
     # set, the API key must also carry the `user` scope. See ADR-0005.
     #   allowedRoles: [owner, admin, vpn-user]
     allowedRoles: []
+    # Follow the workspace in the background: joiners get an account, leavers
+    # lose theirs and their tunnels. See docs/ADMINISTRATION.md.
+    sync:
+      enabled: false
+      intervalSecs: 300
+      # OpsAPI role -> VPN10x groups. These groups then belong to OpsAPI.
+      #   roleGroups: {engineer: [engineering], owner: [engineering, operations]}
+      roleGroups: {}
+      # Removing more than this share of people at once (and more than
+      # minRemovalLimit) waits for an administrator to approve it.
+      maxRemovalPercent: 10
+      minRemovalLimit: 5
+  # The AI assistant for administrators, in the dashboard and the desktop app.
+  # Needs VPN10X_ASSISTANT_API_KEY, a Claude API key, in secrets.existingSecret.
+  # It sends what it looks up (names, addresses, device names, audit events) to
+  # Anthropic; see docs/ADMINISTRATION.md before switching it on.
+  assistant:
+    enabled: false
+    model: claude-opus-5-6
+    # Set when API traffic must go through a proxy of yours.
+    baseUrl: ""
+    dailyMessages: 200
   wireguard:
     defaultPort: 51820
   gitops:
@@ -176,6 +203,9 @@ config:
     maxLifetimeSecs: 1800
   # Enforced per replica, so the effective budget is this multiplied by
   # replicaCount. Put a shared limiter at the ingress if you need a global one.
+  #
+  # Counted per client address. People in one office usually share one: allow
+  # `auth` a few requests for everyone who signs in from there in a minute.
   rateLimit:
     auth:
       enabled: true
@@ -185,6 +215,11 @@ config:
       enabled: true
       requests: 600
       windowSecs: 60
+  # Addresses of the ingress controller's pods, as CIDRs: usually the cluster's
+  # pod range. Left empty, every request seems to come from the ingress and the
+  # whole organisation shares one client's rate limit.
+  #   trustedProxies: [10.42.0.0/16]
+  trustedProxies: []
   # Reconciled on every start: adding an address grants the admin role,
   # removing one takes it away. An empty list on a fresh database means nobody
   # can administer the deployment.

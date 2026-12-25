@@ -128,8 +128,8 @@ impl DeviceService {
               platform = EXCLUDED.platform,
               os_version = EXCLUDED.os_version,
               agent_version = EXCLUDED.agent_version,
-              revoked = FALSE,
               updated_at = NOW()
+              WHERE devices.user_id = EXCLUDED.user_id AND NOT devices.revoked
             RETURNING id, user_id, name, platform, os_version, agent_version,
                       wireguard_public_key, revoked, created_at, updated_at
             "#,
@@ -140,8 +140,15 @@ impl DeviceService {
         .bind(&req.os_version)
         .bind(&req.agent_version)
         .bind(&req.wireguard_public_key)
-        .fetch_one(&self.state.db)
+        .fetch_optional(&self.state.db)
         .await?;
+        // The key is known, but to someone else or as a revoked device. Taking
+        // it over, or quietly reinstating it, would let the device undo its own
+        // revocation; an administrator restores a device, it does not.
+        let Some(row) = row else {
+            tracing::warn!(%user_id, "denied: device key is revoked or belongs to another user");
+            return Err(AppError::Forbidden);
+        };
 
         let device = map_device(row);
         let expires_at = Utc::now() + Duration::days(30);
@@ -187,16 +194,19 @@ impl DeviceService {
     }
 
     pub async fn revoke(&self, id: Uuid) -> AppResult<bool> {
-        let r = sqlx::query("UPDATE devices SET revoked = TRUE, updated_at = NOW() WHERE id = $1")
-            .bind(id)
-            .execute(&self.state.db)
-            .await?;
+        let mut tx = self.state.db.begin().await?;
+        let r = sqlx::query(
+            "UPDATE devices SET revoked = TRUE, revoked_at = COALESCE(revoked_at, NOW()), \
+             updated_at = NOW() WHERE id = $1",
+        )
+        .bind(id)
+        .execute(&mut *tx)
+        .await?;
         if r.rows_affected() == 0 {
             return Ok(false);
         }
-        crate::services::sessions::SessionService::new(self.state.clone())
-            .revoke_device_sessions(id)
-            .await?;
+        crate::services::sessions::end_device_sessions(&mut tx, id).await?;
+        tx.commit().await?;
         Ok(true)
     }
 }

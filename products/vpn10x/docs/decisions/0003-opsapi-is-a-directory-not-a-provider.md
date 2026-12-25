@@ -1,6 +1,6 @@
 # 0003 — OpsAPI is a directory, not an identity provider
 
-**Status:** accepted
+**Status:** superseded in part by [0007](0007-opsapi-can-be-the-oidc-provider.md): OpsAPI now has an OIDC provider
 **Date:** 2026-09-21
 
 ## Context

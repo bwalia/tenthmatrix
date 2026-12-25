@@ -1,17 +1,20 @@
 use crate::error::{AppError, AppResult};
-use crate::services::audit::{AuditEntry, AuditService};
+use crate::services::audit::{self, AuditEntry};
 use crate::services::groups::GroupService;
-use crate::services::ipam::IpamService;
+use crate::services::ipam;
 use crate::services::networks::NetworkService;
-use crate::state::{hash_token, AppState};
+use crate::state::AppState;
 use chrono::{DateTime, Duration, Utc};
 use ipnetwork::IpNetwork;
+use sqlx::PgConnection;
 use std::net::IpAddr;
 use uuid::Uuid;
-use vpn10x_policy::{device_reports_managed, evaluate, AccessPolicyDocument, EvaluationInput};
+use vpn10x_policy::{
+    device_reports_managed, entitled, evaluate, AccessPolicyDocument, EvaluationInput,
+};
 use vpn10x_types::{
-    ClientWireGuardConfig, CreateSessionRequest, CreateSessionResponse, PolicyDecision, Session,
-    SessionIdentity, SessionStatus,
+    ClientWireGuardConfig, CreateSessionRequest, CreateSessionResponse, Session, SessionIdentity,
+    SessionStatus,
 };
 
 pub struct SessionService {
@@ -43,53 +46,61 @@ impl SessionService {
         )
     }
 
+    /// Authorise and create a session, atomically.
+    ///
+    /// Everything that decides access is read under a lock that the matching
+    /// revocation also takes — the user row for "disabled" and group changes,
+    /// the device row for "revoked" — so a revocation either sees this session
+    /// and ends it, or is seen by this request and refuses it. There is no
+    /// window in which someone who has just been cut off ends up with a tunnel.
     pub async fn create(
         &self,
         user_id: Uuid,
         user_email: &str,
         req: CreateSessionRequest,
     ) -> AppResult<CreateSessionResponse> {
-        // Validate device ownership
-        let device: Option<(Uuid, String, bool)> = sqlx::query_as(
-            "SELECT id, wireguard_public_key, revoked FROM devices WHERE id = $1 AND user_id = $2",
+        let network = NetworkService::new(self.state.clone())
+            .get(req.network_id)
+            .await?
+            .ok_or(AppError::NotFound)?;
+        let routes = NetworkService::new(self.state.clone())
+            .routes_for(req.network_id)
+            .await?;
+        let policies = load_active_policies(&self.state.db).await?;
+
+        let mut tx = self.state.db.begin().await?;
+
+        let active: Option<bool> =
+            sqlx::query_scalar("SELECT active FROM users WHERE id = $1 FOR SHARE")
+                .bind(user_id)
+                .fetch_optional(&mut *tx)
+                .await?;
+        if active != Some(true) {
+            return Err(AppError::Unauthorized);
+        }
+        let device: Option<(String, bool)> = sqlx::query_as(
+            "SELECT wireguard_public_key, revoked FROM devices \
+             WHERE id = $1 AND user_id = $2 FOR UPDATE",
         )
         .bind(req.device_id)
         .bind(user_id)
-        .fetch_optional(&self.state.db)
+        .fetch_optional(&mut *tx)
         .await?;
-        let Some((_, wg_pub, revoked)) = device else {
+        let Some((wg_pub, revoked)) = device else {
             return Err(AppError::NotFound);
         };
         if revoked {
             return Err(AppError::Forbidden);
         }
 
-        let network = NetworkService::new(self.state.clone())
-            .get(req.network_id)
-            .await?
-            .ok_or(AppError::NotFound)?;
-
-        let gateway: Option<(Uuid, String, String, i64)> = sqlx::query_as(
-            r#"
-            SELECT id, public_key, endpoint, config_version
-            FROM gateways
-            WHERE network_id = $1
-            ORDER BY last_heartbeat_at DESC NULLS LAST
-            LIMIT 1
-            "#,
+        let groups: Vec<String> = sqlx::query_scalar(
+            "SELECT g.name FROM groups g JOIN group_memberships m ON m.group_id = g.id \
+             WHERE m.user_id = $1",
         )
-        .bind(req.network_id)
-        .fetch_optional(&self.state.db)
+        .bind(user_id)
+        .fetch_all(&mut *tx)
         .await?;
-        let Some((gateway_id, gw_pub, gw_endpoint, _cfg_ver)) = gateway else {
-            return Err(AppError::bad_request("no gateway registered for network"));
-        };
-
-        let groups = GroupService::new(self.state.clone())
-            .user_group_names(user_id)
-            .await?;
-        let policies = load_active_policies(&self.state).await?;
-        let decision = evaluate(
+        let mut decision = evaluate(
             &policies,
             &EvaluationInput {
                 user_email,
@@ -104,10 +115,8 @@ impl SessionService {
                 device_managed: device_reports_managed(&req.posture),
             },
         );
-
-        let mut decision = decision;
         if let Some(name) = decision.policy_name.clone() {
-            if let Some((pid, ver, commit)) = policy_meta(&self.state, &name).await? {
+            if let Some((pid, ver, commit)) = policy_meta(&mut tx, &name).await? {
                 decision.policy_id = Some(pid);
                 decision.policy_version = Some(ver);
                 decision.git_commit = commit;
@@ -115,70 +124,67 @@ impl SessionService {
         }
 
         metrics::counter!("vpn10x_policy_decisions").increment(1);
+        let mut entry = AuditEntry::new("session.create")
+            .by_user(user_id, user_email)
+            .device(req.device_id)
+            .resource(&network.name)
+            .git_commit(decision.git_commit.as_deref());
+        if let (Some(id), Some(version)) = (decision.policy_id, decision.policy_version) {
+            entry = entry.policy(id, version);
+        }
         if !decision.allow {
             metrics::counter!("vpn10x_policy_denials").increment(1);
-            let mut entry = AuditEntry::new("session.create")
+            let entry = entry
                 .decision("deny")
-                .by_user(user_id, user_email)
-                .device(req.device_id)
-                .resource(&network.name)
-                .git_commit(decision.git_commit.as_deref())
                 .details(serde_json::json!({ "reason": decision.reason }));
-            if let (Some(id), Some(version)) = (decision.policy_id, decision.policy_version) {
-                entry = entry.policy(id, version);
-            }
-            AuditService::new(self.state.clone()).record(entry).await?;
+            audit::record_in(&mut tx, entry).await?;
+            tx.commit().await?;
             return Err(AppError::Forbidden);
         }
 
+        // A device has one tunnel per network. Reconnecting replaces it, which
+        // is also how a client moves off a gateway that has gone away.
+        let previous: Vec<Uuid> = sqlx::query_scalar(
+            "SELECT id FROM sessions WHERE device_id = $1 AND network_id = $2 AND status = 'active'",
+        )
+        .bind(req.device_id)
+        .bind(req.network_id)
+        .fetch_all(&mut *tx)
+        .await?;
+        let mut touched = end_without_telling(&mut tx, &previous, "revoked").await?;
+
+        let gateway = pick_gateway(&mut tx, req.network_id).await?;
         let duration_secs = decision.session_duration_secs.unwrap_or(8 * 3600);
         let expires_at = Utc::now() + Duration::seconds(duration_secs);
         let session_id = Uuid::new_v4();
+        let assigned_ip =
+            ipam::allocate(&mut tx, req.network_id, session_id, gateway.address_pool).await;
+        // The allocation row references the session, so the constraint is
+        // deferred to commit (migration 007) and the address can come first.
+        let assigned_ip = assigned_ip?;
 
-        // Insert session with placeholder IP then allocate
         sqlx::query(
             r#"
             INSERT INTO sessions
               (id, user_id, device_id, gateway_id, network_id, policy_id, policy_version,
                assigned_ip, status, expires_at)
-            VALUES ($1,$2,$3,$4,$5,$6,$7,'0.0.0.0'::inet,'active',$8)
+            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'active',$9)
             "#,
         )
         .bind(session_id)
         .bind(user_id)
         .bind(req.device_id)
-        .bind(gateway_id)
+        .bind(gateway.id)
         .bind(req.network_id)
         .bind(decision.policy_id)
         .bind(decision.policy_version)
+        .bind(assigned_ip)
         .bind(expires_at)
-        .execute(&self.state.db)
+        .execute(&mut *tx)
         .await?;
 
-        let assigned = IpamService::new(self.state.clone())
-            .allocate(req.network_id, session_id)
-            .await?;
-        let assigned_ip: ipnetwork::IpNetwork = assigned
-            .parse()
-            .map_err(|e: ipnetwork::IpNetworkError| AppError::bad_request(e.to_string()))?;
-        sqlx::query("UPDATE sessions SET assigned_ip = $2 WHERE id = $1")
-            .bind(session_id)
-            .bind(assigned_ip)
-            .execute(&self.state.db)
-            .await?;
-
-        let routes = NetworkService::new(self.state.clone())
-            .routes_for(req.network_id)
-            .await?;
-        let allowed: Vec<ipnetwork::IpNetwork> =
-            routes.iter().filter_map(|r| r.parse().ok()).collect();
-        let allowed_for_peer = if allowed.is_empty() {
-            vec![assigned_ip]
-        } else {
-            // Peer AllowedIPs on gateway side is the client /32
-            vec![assigned_ip]
-        };
-
+        // On the gateway a peer may use only its own address, whatever routes
+        // the client is given.
         sqlx::query(
             r#"
             INSERT INTO wireguard_peers
@@ -187,68 +193,56 @@ impl SessionService {
             "#,
         )
         .bind(session_id)
-        .bind(gateway_id)
+        .bind(gateway.id)
         .bind(req.device_id)
         .bind(&wg_pub)
-        .bind(&allowed_for_peer)
+        .bind(vec![assigned_ip])
         .bind(expires_at)
-        .execute(&self.state.db)
+        .execute(&mut *tx)
         .await?;
 
-        // Bump gateway config version
-        sqlx::query(
-            "UPDATE gateways SET config_version = config_version + 1, updated_at = NOW() WHERE id = $1",
-        )
-        .bind(gateway_id)
-        .execute(&self.state.db)
-        .await?;
-
-        let mut entry = AuditEntry::new("session.create")
-            .decision("allow")
-            .by_user(user_id, user_email)
-            .device(req.device_id)
-            .resource(&network.name)
-            .git_commit(decision.git_commit.as_deref())
-            .details(serde_json::json!({
+        // Last, because both of these serialise with other connects: the
+        // gateway's row, and the audit chain's lock.
+        touched.push(gateway.id);
+        bump_gateways(&mut tx, &touched).await?;
+        audit::record_in(
+            &mut tx,
+            entry.decision("allow").details(serde_json::json!({
                 "session_id": session_id,
-                "assigned_ip": assigned,
+                "gateway": gateway.name,
+                "assigned_ip": assigned_ip.to_string(),
                 "expires_at": expires_at,
-            }));
-        if let (Some(id), Some(version)) = (decision.policy_id, decision.policy_version) {
-            entry = entry.policy(id, version);
-        }
-        AuditService::new(self.state.clone()).record(entry).await?;
-
-        metrics::counter!("vpn10x_active_sessions").increment(1);
+            })),
+        )
+        .await?;
+        tx.commit().await?;
 
         let client_allowed = if routes.is_empty() {
             vec![network.cidr.clone()]
         } else {
             routes
         };
-
         let session = Session {
             id: session_id,
             user_id,
             device_id: req.device_id,
-            gateway_id,
+            gateway_id: gateway.id,
             network_id: req.network_id,
             policy_id: decision.policy_id,
             policy_version: decision.policy_version,
-            assigned_ip: assigned.clone(),
+            assigned_ip: assigned_ip.to_string(),
             status: SessionStatus::Active,
             created_at: Utc::now(),
             expires_at,
         };
-
         Ok(CreateSessionResponse {
             session,
             decision,
             wireguard: ClientWireGuardConfig {
-                interface_address: assigned,
+                interface_address: assigned_ip.to_string(),
                 dns: network.dns_servers,
-                peer_public_key: gw_pub,
-                peer_endpoint: gw_endpoint,
+                peer_public_key: gateway.public_key,
+                peer_endpoint: gateway.endpoint,
                 allowed_ips: client_allowed,
                 persistent_keepalive: 25,
             },
@@ -305,57 +299,10 @@ impl SessionService {
     }
 
     pub async fn revoke(&self, session_id: Uuid) -> AppResult<bool> {
-        let r = sqlx::query(
-            "UPDATE sessions SET status = 'revoked' WHERE id = $1 AND status = 'active'",
-        )
-        .bind(session_id)
-        .execute(&self.state.db)
-        .await?;
-        if r.rows_affected() == 0 {
-            return Ok(false);
-        }
-        sqlx::query("DELETE FROM wireguard_peers WHERE session_id = $1")
-            .bind(session_id)
-            .execute(&self.state.db)
-            .await?;
-        IpamService::new(self.state.clone())
-            .release_session(session_id)
-            .await?;
-        // bump all related gateways
-        sqlx::query(
-            r#"
-            UPDATE gateways SET config_version = config_version + 1, updated_at = NOW()
-            WHERE id IN (SELECT gateway_id FROM sessions WHERE id = $1)
-            "#,
-        )
-        .bind(session_id)
-        .execute(&self.state.db)
-        .await?;
-        Ok(true)
-    }
-
-    pub async fn revoke_user_sessions(&self, user_id: Uuid) -> AppResult<()> {
-        let ids: Vec<(Uuid,)> =
-            sqlx::query_as("SELECT id FROM sessions WHERE user_id = $1 AND status = 'active'")
-                .bind(user_id)
-                .fetch_all(&self.state.db)
-                .await?;
-        for (id,) in ids {
-            self.revoke(id).await?;
-        }
-        Ok(())
-    }
-
-    pub async fn revoke_device_sessions(&self, device_id: Uuid) -> AppResult<()> {
-        let ids: Vec<(Uuid,)> =
-            sqlx::query_as("SELECT id FROM sessions WHERE device_id = $1 AND status = 'active'")
-                .bind(device_id)
-                .fetch_all(&self.state.db)
-                .await?;
-        for (id,) in ids {
-            self.revoke(id).await?;
-        }
-        Ok(())
+        let mut tx = self.state.db.begin().await?;
+        let ended = end_sessions(&mut tx, &[session_id], "revoked").await?;
+        tx.commit().await?;
+        Ok(ended > 0)
     }
 
     async fn fetch_sessions(&self, user_id: Option<Uuid>) -> AppResult<Vec<Session>> {
@@ -417,44 +364,204 @@ impl SessionService {
     }
 }
 
-async fn load_active_policies(state: &AppState) -> AppResult<Vec<AccessPolicyDocument>> {
+/// End sessions and take their tunnels down: status, peer, address and the
+/// gateway's configuration version all change in the caller's transaction, so
+/// none can be left behind. Returns how many were still active.
+pub async fn end_sessions(tx: &mut PgConnection, ids: &[Uuid], status: &str) -> AppResult<u64> {
+    let gateways = end_without_telling(tx, ids, status).await?;
+    bump_gateways(tx, &gateways).await?;
+    Ok(gateways.len() as u64)
+}
+
+/// The same, leaving the caller to bump the gateways returned, one entry per
+/// session. For a caller with a gateway of its own to bump: taking those locks
+/// in two goes is how two devices swapping gateways would deadlock.
+async fn end_without_telling(
+    tx: &mut PgConnection,
+    ids: &[Uuid],
+    status: &str,
+) -> AppResult<Vec<Uuid>> {
+    if ids.is_empty() {
+        return Ok(vec![]);
+    }
+    // Locked in id order, for the same reason: bulk revocations may overlap.
+    let ended: Vec<(Uuid, Uuid)> = sqlx::query_as(
+        "WITH due AS (SELECT id FROM sessions WHERE id = ANY($1) AND status = 'active' \
+                      ORDER BY id FOR UPDATE) \
+         UPDATE sessions s SET status = $2 FROM due WHERE s.id = due.id \
+         RETURNING s.id, s.gateway_id",
+    )
+    .bind(ids)
+    .bind(status)
+    .fetch_all(&mut *tx)
+    .await?;
+    let ended_ids: Vec<Uuid> = ended.iter().map(|e| e.0).collect();
+    sqlx::query("DELETE FROM wireguard_peers WHERE session_id = ANY($1)")
+        .bind(&ended_ids)
+        .execute(&mut *tx)
+        .await?;
+    sqlx::query("DELETE FROM ipam_allocations WHERE session_id = ANY($1)")
+        .bind(&ended_ids)
+        .execute(&mut *tx)
+        .await?;
+    Ok(ended.into_iter().map(|e| e.1).collect())
+}
+
+pub async fn end_user_sessions(tx: &mut PgConnection, user_id: Uuid) -> AppResult<u64> {
+    let ids: Vec<Uuid> =
+        sqlx::query_scalar("SELECT id FROM sessions WHERE user_id = $1 AND status = 'active'")
+            .bind(user_id)
+            .fetch_all(&mut *tx)
+            .await?;
+    end_sessions(tx, &ids, "revoked").await
+}
+
+pub async fn end_device_sessions(tx: &mut PgConnection, device_id: Uuid) -> AppResult<u64> {
+    let ids: Vec<Uuid> =
+        sqlx::query_scalar("SELECT id FROM sessions WHERE device_id = $1 AND status = 'active'")
+            .bind(device_id)
+            .fetch_all(&mut *tx)
+            .await?;
+    end_sessions(tx, &ids, "revoked").await
+}
+
+/// Tell gateways their configuration changed. Locked in id order, so two
+/// revocations spanning the same gateways cannot deadlock.
+async fn bump_gateways(tx: &mut PgConnection, ids: &[Uuid]) -> AppResult<()> {
+    // NO KEY: inserting a session locks its gateway's key through the foreign
+    // key. A plain FOR UPDATE conflicts with that, so two people connecting to
+    // the same gateway would each wait for the other.
+    sqlx::query(
+        "WITH locked AS (SELECT id FROM gateways WHERE id = ANY($1) ORDER BY id FOR NO KEY UPDATE) \
+         UPDATE gateways g SET config_version = config_version + 1, updated_at = NOW() \
+         FROM locked WHERE g.id = locked.id",
+    )
+    .bind(ids)
+    .execute(tx)
+    .await?;
+    Ok(())
+}
+
+/// End sessions their owners' groups no longer entitle them to.
+///
+/// Policy is evaluated on connect; a group or policy change afterwards would
+/// otherwise take effect only when the session ran out, hours later. Posture
+/// is not re-judged here — it is only reported on connect.
+///
+/// `user_id` limits the check to one person, inside the transaction that
+/// changed them; `None` checks everyone, for policy changes.
+pub async fn end_unentitled(tx: &mut PgConnection, user_id: Option<Uuid>) -> AppResult<u64> {
+    let policies = load_active_policies(&mut *tx).await?;
+    let rows: Vec<(Uuid, String, String, Vec<String>)> = sqlx::query_as(
+        r#"
+        SELECT s.id, u.email, n.name,
+               COALESCE((SELECT array_agg(g.name) FROM group_memberships m
+                         JOIN groups g ON g.id = m.group_id WHERE m.user_id = u.id), '{}')
+        FROM sessions s
+        JOIN users u ON u.id = s.user_id
+        JOIN networks n ON n.id = s.network_id
+        WHERE s.status = 'active' AND ($1::uuid IS NULL OR s.user_id = $1)
+        "#,
+    )
+    .bind(user_id)
+    .fetch_all(&mut *tx)
+    .await?;
+    let gone: Vec<Uuid> = rows
+        .into_iter()
+        .filter(|(_, email, network, groups)| !entitled(&policies, email, groups, network))
+        .map(|r| r.0)
+        .collect();
+    let ended = end_sessions(tx, &gone, "revoked").await?;
+    // A change to one person is recorded by whoever made it. Here nobody was
+    // named, so without this their tunnels would end unexplained.
+    if user_id.is_none() && ended > 0 {
+        audit::record_in(
+            tx,
+            AuditEntry::new("session.revoke").details(serde_json::json!({
+                "reason": "no longer allowed by policy",
+                "sessions_ended": ended,
+            })),
+        )
+        .await?;
+    }
+    Ok(ended)
+}
+
+struct PickedGateway {
+    id: Uuid,
+    name: String,
+    public_key: String,
+    endpoint: String,
+    address_pool: Option<IpNetwork>,
+}
+
+/// How long since a heartbeat before a gateway stops being offered. Several
+/// times the longest shipped heartbeat interval, so one lost beat is nothing.
+pub const GATEWAY_STALE_SECS: i64 = 60;
+
+/// The least-loaded gateway that is alive, not draining and has room.
+///
+/// Load is the live peer count relative to capacity. Two simultaneous connects
+/// may pick the same one and briefly exceed its capacity by a few; capacity is
+/// a planning figure, not a security limit.
+async fn pick_gateway(tx: &mut PgConnection, network_id: Uuid) -> AppResult<PickedGateway> {
+    let row: Option<(Uuid, String, String, String, Option<IpNetwork>)> = sqlx::query_as(
+        r#"
+        SELECT g.id, g.name, g.public_key, g.endpoint, g.address_pool
+        FROM gateways g
+        CROSS JOIN LATERAL (
+            SELECT COUNT(*) AS peers FROM wireguard_peers p WHERE p.gateway_id = g.id
+        ) load
+        WHERE g.network_id = $1 AND NOT g.draining AND g.healthy
+          AND g.last_heartbeat_at > NOW() - make_interval(secs => $2)
+          AND load.peers < g.capacity
+        ORDER BY load.peers::float8 / g.capacity, random()
+        LIMIT 1
+        "#,
+    )
+    .bind(network_id)
+    .bind(GATEWAY_STALE_SECS as f64)
+    .fetch_optional(tx)
+    .await?;
+    row.map(|r| PickedGateway {
+        id: r.0,
+        name: r.1,
+        public_key: r.2,
+        endpoint: r.3,
+        address_pool: r.4,
+    })
+    .ok_or_else(|| {
+        AppError::Unavailable("no gateway for this network is online with room to spare".into())
+    })
+}
+
+pub async fn load_active_policies<'e, E>(db: E) -> AppResult<Vec<AccessPolicyDocument>>
+where
+    E: sqlx::PgExecutor<'e>,
+{
     let rows: Vec<(serde_json::Value,)> = sqlx::query_as(
         r#"
         SELECT pv.document
         FROM policies p
         JOIN policy_versions pv ON pv.policy_id = p.id AND pv.version = p.current_version
+        ORDER BY p.name
         "#,
     )
-    .fetch_all(&state.db)
+    .fetch_all(db)
     .await?;
-    let mut out = Vec::new();
-    for (doc,) in rows {
-        let yaml = serde_yaml::to_string(&doc).map_err(|e| AppError::Internal(e.into()))?;
-        // document stored as JSON mirroring YAML structure
-        let parsed: AccessPolicyDocument =
-            serde_json::from_value(doc).map_err(|e| AppError::Internal(e.into()))?;
-        let _ = yaml;
-        out.push(parsed);
-    }
-    Ok(out)
+    rows.into_iter()
+        .map(|(doc,)| serde_json::from_value(doc).map_err(|e| AppError::Internal(e.into())))
+        .collect()
 }
 
 async fn policy_meta(
-    state: &AppState,
+    tx: &mut PgConnection,
     name: &str,
 ) -> AppResult<Option<(Uuid, i64, Option<String>)>> {
-    let row: Option<(Uuid, i64, Option<String>)> =
+    Ok(
         sqlx::query_as("SELECT id, current_version, git_commit FROM policies WHERE name = $1")
             .bind(name)
-            .fetch_optional(&state.db)
-            .await?;
-    Ok(row)
+            .fetch_optional(tx)
+            .await?,
+    )
 }
-
-#[allow(dead_code)]
-pub fn _hash_unused(s: &str) -> String {
-    hash_token(s)
-}
-
-#[allow(dead_code)]
-pub type _Decision = PolicyDecision;

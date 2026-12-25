@@ -73,3 +73,7 @@ pub struct GatewayHeartbeatRequest {
     pub peer_count: i32,
     pub healthy: bool,
 }
+
+/// Request header on a heartbeat: answer `204` rather than resend a
+/// configuration the gateway already runs.
+pub const SKIP_UNCHANGED_HEADER: &str = "x-vpn10x-skip-unchanged";

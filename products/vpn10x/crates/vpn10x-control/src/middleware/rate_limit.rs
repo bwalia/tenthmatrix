@@ -5,6 +5,7 @@ use axum::{
     middleware::Next,
     response::{IntoResponse, Response},
 };
+use ipnetwork::IpNetwork;
 use serde::Deserialize;
 use std::collections::HashMap;
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
@@ -56,6 +57,7 @@ struct Window {
 pub struct RateLimiter {
     config: RateLimitConfig,
     windows: Mutex<HashMap<IpAddr, Window>>,
+    trusted_proxies: Vec<IpNetwork>,
 }
 
 /// Above this many tracked clients, expired entries are swept before inserting.
@@ -67,7 +69,13 @@ impl RateLimiter {
         Self {
             config,
             windows: Mutex::new(HashMap::new()),
+            trusted_proxies: Vec::new(),
         }
+    }
+
+    pub fn trusting(mut self, proxies: &[IpNetwork]) -> Self {
+        self.trusted_proxies = proxies.to_vec();
+        self
     }
 
     pub fn enabled(&self) -> bool {
@@ -117,17 +125,40 @@ impl RateLimiter {
 
 /// The address a request is attributed to.
 ///
-/// Only the peer address is trusted. `X-Forwarded-For` is attacker-controlled
-/// unless a proxy is known to overwrite it, and honouring it by default would
-/// let a single client spread its attempts across unlimited synthetic keys —
-/// which is exactly what the limiter exists to prevent. A deployment behind a
-/// proxy should enforce its budget at that proxy.
-fn client_addr(request: &Request<Body>) -> IpAddr {
-    request
+/// `X-Forwarded-For` is attacker-controlled unless a proxy is known to append
+/// to it, and honouring it by default would let a single client spread its
+/// attempts across unlimited synthetic keys — exactly what the limiter exists
+/// to prevent. So it is read only when the connection comes from a configured
+/// proxy, and only from the right: each trusted hop vouches for the entry
+/// before it, and the first address that is not a trusted proxy is the client.
+/// Anything further left is the client's own claim and is ignored.
+fn client_addr(request: &Request<Body>, trusted: &[IpNetwork]) -> IpAddr {
+    let mut addr = request
         .extensions()
         .get::<ConnectInfo<SocketAddr>>()
-        .map(|ConnectInfo(addr)| addr.ip())
-        .unwrap_or(IpAddr::V4(Ipv4Addr::UNSPECIFIED))
+        .map(|ConnectInfo(addr)| addr.ip().to_canonical())
+        .unwrap_or(IpAddr::V4(Ipv4Addr::UNSPECIFIED));
+    let is_trusted = |a: IpAddr| trusted.iter().any(|n| n.contains(a));
+    if !is_trusted(addr) {
+        return addr;
+    }
+    let hops: Vec<&str> = request
+        .headers()
+        .get_all("x-forwarded-for")
+        .iter()
+        .filter_map(|v| v.to_str().ok())
+        .flat_map(|v| v.split(','))
+        .collect();
+    for hop in hops.into_iter().rev() {
+        let Ok(next) = hop.trim().parse::<IpAddr>() else {
+            break;
+        };
+        addr = next.to_canonical();
+        if !is_trusted(addr) {
+            break;
+        }
+    }
+    addr
 }
 
 /// Reject a request that is over budget, otherwise pass it on.
@@ -139,7 +170,7 @@ pub async fn rate_limit(
     request: Request<Body>,
     next: Next,
 ) -> Response {
-    let key = client_addr(&request);
+    let key = client_addr(&request, &limiter.trusted_proxies);
     match limiter.check(key) {
         Decision::Allowed { .. } => next.run(request).await,
         Decision::Limited { retry_after } => {
@@ -272,5 +303,44 @@ mod tests {
             limiter.check_at(ip(1), Instant::now()),
             Decision::Allowed { .. }
         ));
+    }
+
+    fn from(peer: &str, forwarded: &[&str]) -> Request<Body> {
+        let mut builder = Request::builder().uri("/");
+        for f in forwarded {
+            builder = builder.header("x-forwarded-for", *f);
+        }
+        let mut request = builder.body(Body::empty()).unwrap();
+        request
+            .extensions_mut()
+            .insert(ConnectInfo(SocketAddr::new(peer.parse().unwrap(), 1)));
+        request
+    }
+
+    #[test]
+    fn a_forwarded_address_counts_only_from_a_trusted_proxy() {
+        let trusted: Vec<IpNetwork> = vec!["10.0.0.0/8".parse().unwrap()];
+        let at = |peer, xff: &[&str], t: &[IpNetwork]| client_addr(&from(peer, xff), t).to_string();
+        // Not a proxy: whatever it claims, it is itself.
+        assert_eq!(at("203.0.113.9", &["1.2.3.4"], &trusted), "203.0.113.9");
+        assert_eq!(at("10.0.0.7", &["1.2.3.4"], &[]), "10.0.0.7");
+        // Through one proxy, and through two.
+        assert_eq!(at("10.0.0.7", &["198.51.100.4"], &trusted), "198.51.100.4");
+        assert_eq!(
+            at("10.0.0.7", &["198.51.100.4, 10.1.1.1"], &trusted),
+            "198.51.100.4"
+        );
+        // The client's own forged entries sit to the left and are never reached,
+        // whether in the same header or another copy of it.
+        assert_eq!(
+            at("10.0.0.7", &["6.6.6.6, 198.51.100.4"], &trusted),
+            "198.51.100.4"
+        );
+        assert_eq!(
+            at("10.0.0.7", &["6.6.6.6", "198.51.100.4"], &trusted),
+            "198.51.100.4"
+        );
+        // Garbage does not become a key of its own.
+        assert_eq!(at("10.0.0.7", &["nonsense"], &trusted), "10.0.0.7");
     }
 }

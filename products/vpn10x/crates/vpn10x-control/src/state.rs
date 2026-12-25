@@ -24,6 +24,8 @@ pub struct AppState {
     /// the provider's key set every time, and so key rotation is picked up
     /// without a restart.
     pub oidc_keys: Arc<ProviderKeys>,
+    /// The Claude API client, when the assistant is switched on.
+    pub assistant: Option<anthropic::Client>,
 }
 
 impl AppState {
@@ -42,7 +44,22 @@ impl AppState {
             .context("connect postgres")?;
         MIGRATOR.run(&db).await.context("run migrations")?;
 
-        Ok(Self::with_pool(config, db))
+        let assistant = config
+            .assistant
+            .enabled
+            .then(|| {
+                let client = anthropic::Client::builder().api_key(&config.assistant.api_key);
+                match &config.assistant.base_url {
+                    Some(url) => client.base_url(url),
+                    None => client,
+                }
+                .build()
+            })
+            .transpose()
+            .context("assistant client")?;
+        let mut state = Self::with_pool(config, db);
+        state.assistant = assistant;
+        Ok(state)
     }
 
     /// Build state around an existing pool.
@@ -56,6 +73,7 @@ impl AppState {
             http: reqwest::Client::new(),
             metrics_handle: metrics_handle(),
             oidc_keys: ProviderKeys::new(),
+            assistant: None,
         }
     }
 

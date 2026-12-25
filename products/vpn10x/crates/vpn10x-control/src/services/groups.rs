@@ -1,4 +1,5 @@
-use crate::error::AppResult;
+use crate::error::{AppError, AppResult};
+use crate::services::sessions;
 use crate::state::AppState;
 use chrono::{DateTime, Utc};
 use uuid::Uuid;
@@ -80,16 +81,29 @@ impl GroupService {
         .bind(group_id)
         .bind(user_id)
         .execute(&self.state.db)
-        .await?;
+        .await
+        .map_err(|e| match &e {
+            sqlx::Error::Database(db) if db.is_foreign_key_violation() => AppError::NotFound,
+            _ => AppError::from(e),
+        })?;
         Ok(())
     }
 
+    /// Take someone out of a group, and end any session only that group
+    /// entitled them to.
     pub async fn remove_member(&self, group_id: Uuid, user_id: Uuid) -> AppResult<()> {
+        let mut tx = self.state.db.begin().await?;
+        sqlx::query("SELECT id FROM users WHERE id = $1 FOR UPDATE")
+            .bind(user_id)
+            .execute(&mut *tx)
+            .await?;
         sqlx::query("DELETE FROM group_memberships WHERE group_id = $1 AND user_id = $2")
             .bind(group_id)
             .bind(user_id)
-            .execute(&self.state.db)
+            .execute(&mut *tx)
             .await?;
+        sessions::end_unentitled(&mut tx, Some(user_id)).await?;
+        tx.commit().await?;
         Ok(())
     }
 
@@ -108,10 +122,13 @@ impl GroupService {
     }
 
     pub async fn delete(&self, id: Uuid) -> AppResult<bool> {
+        let mut tx = self.state.db.begin().await?;
         let r = sqlx::query("DELETE FROM groups WHERE id = $1")
             .bind(id)
-            .execute(&self.state.db)
+            .execute(&mut *tx)
             .await?;
+        sessions::end_unentitled(&mut tx, None).await?;
+        tx.commit().await?;
         Ok(r.rows_affected() > 0)
     }
 

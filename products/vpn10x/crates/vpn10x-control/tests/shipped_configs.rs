@@ -22,7 +22,10 @@ fn repo_root() -> PathBuf {
 /// distinctive enough to be recognised if one leaks into an assertion.
 fn set_production_env() {
     for (key, value) in [
-        ("VPN10X_DATABASE_URL", "postgres://user:pw@db.example.com/vpn10x"),
+        (
+            "VPN10X_DATABASE_URL",
+            "postgres://user:pw@db.example.com/vpn10x",
+        ),
         ("VPN10X_OIDC_ISSUER", "https://idp.example.com"),
         ("VPN10X_OIDC_CLIENT_ID", "vpn10x"),
         ("VPN10X_OIDC_CLIENT_SECRET", "oidc-client-secret-value"),
@@ -31,7 +34,10 @@ fn set_production_env() {
             "VPN10X_GATEWAY_REGISTRATION_TOKEN",
             "gateway-token-long-enough",
         ),
-        ("VPN10X_SCIM_SERVICE_TOKEN", "scim-token-long-enough-to-pass"),
+        (
+            "VPN10X_SCIM_SERVICE_TOKEN",
+            "scim-token-long-enough-to-pass",
+        ),
     ] {
         std::env::set_var(key, value);
     }
@@ -174,6 +180,11 @@ fn the_helm_configmap_uses_field_names_the_loader_knows() {
         "hosted_domains",
         "rate_limit",
         "window_secs",
+        "trusted_proxies",
+        "subject_is_external_id",
+        "role_groups",
+        "max_removal_percent",
+        "daily_messages",
     ] {
         assert!(
             template.contains(key),

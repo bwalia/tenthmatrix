@@ -1,4 +1,6 @@
+pub mod admin;
 pub mod audit;
+pub mod dashboard;
 pub mod devices;
 pub mod gateways;
 pub mod gitops;
@@ -68,13 +70,37 @@ pub fn router(state: AppState) -> Router {
         .route("/audit", get(audit::list))
         .route("/audit/verify", get(audit::verify))
         .route("/gitops/apply", post(gitops::apply))
+        .route("/sign-out", post(admin::sign_out))
+        .route("/admin/me", get(admin::me))
+        .route("/admin/overview", get(admin::overview))
+        .route("/admin/people", get(admin::people))
+        .route("/admin/people/{email}", get(admin::person))
+        .route("/admin/events", get(admin::events))
+        .route("/admin/changes", post(admin::change))
+        .route("/admin/gateways/{id}", post(admin::gateway))
+        .route("/admin/directory/sync", post(admin::sync))
+        .route("/assistant/messages", post(admin::assistant_message))
+        .route(
+            "/assistant/actions/{id}/confirm",
+            post(admin::assistant_confirm),
+        )
+        .route(
+            "/assistant/actions/{id}/reject",
+            post(admin::assistant_reject),
+        )
         .nest("/ops", ops::router());
 
     // Credential-checking endpoints get a tighter budget than the rest of the
     // API: they are the ones worth guessing at, and a legitimate client hits
     // them once per session rather than once per action.
-    let auth_limiter = Arc::new(RateLimiter::new(state.config.security.rate_limit.auth));
-    let api_limiter = Arc::new(RateLimiter::new(state.config.security.rate_limit.api));
+    let auth_limiter = Arc::new(
+        RateLimiter::new(state.config.security.rate_limit.auth)
+            .trusting(&state.config.security.trusted_proxies),
+    );
+    let api_limiter = Arc::new(
+        RateLimiter::new(state.config.security.rate_limit.api)
+            .trusting(&state.config.security.trusted_proxies),
+    );
 
     let auth = Router::new()
         .route("/auth/oidc/authorize", get(oidc::authorize))
@@ -90,6 +116,10 @@ pub fn router(state: AppState) -> Router {
 
     let mut app = Router::new()
         .route("/", get(home::home))
+        .route("/admin", get(dashboard::page))
+        .route("/admin/app.js", get(dashboard::script))
+        .route("/admin/view.js", get(dashboard::view))
+        .route("/admin/app.css", get(dashboard::style))
         .route("/health", get(health::health))
         .route("/livez", get(health::livez))
         .route("/readyz", get(health::readyz))

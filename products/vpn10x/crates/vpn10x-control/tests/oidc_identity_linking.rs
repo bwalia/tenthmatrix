@@ -239,3 +239,71 @@ async fn the_same_subject_at_two_issuers_is_two_people(pool: PgPool) {
         "the same subject string at a different issuer must not collide"
     );
 }
+
+fn by_directory_id(pool: PgPool) -> AppState {
+    let mut config = test_config();
+    config.identity.oidc.subject_is_external_id = true;
+    AppState::with_pool(config, pool)
+}
+
+async fn provisioned(pool: &PgPool, email: &str, external_id: &str) -> Uuid {
+    sqlx::query_scalar("INSERT INTO users (email, external_id) VALUES ($1, $2) RETURNING id")
+        .bind(email)
+        .bind(external_id)
+        .fetch_one(pool)
+        .await
+        .unwrap()
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_directory_id_finds_the_person_whatever_their_address(pool: PgPool) {
+    let state = by_directory_id(pool.clone());
+    let alice = provisioned(&pool, "alice@example.com", "uuid-alice").await;
+    let found = resolve_user(&state, &identity("uuid-alice", "alice@married.example.com"))
+        .await
+        .unwrap();
+    assert_eq!(found, alice);
+}
+
+/// An address that has passed to somebody new must not bring the previous
+/// holder's account with it.
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_reused_address_does_not_open_the_previous_holders_account(pool: PgPool) {
+    let state = by_directory_id(pool.clone());
+    provisioned(&pool, "sales@example.com", "uuid-previous").await;
+    assert!(
+        resolve_user(&state, &identity("uuid-new", "sales@example.com"))
+            .await
+            .is_err()
+    );
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn accounts_made_by_signing_in_carry_the_directory_id(pool: PgPool) {
+    let state = by_directory_id(pool.clone());
+    let id = resolve_user(&state, &identity("uuid-new", "new@example.com"))
+        .await
+        .unwrap();
+    let external: Option<String> =
+        sqlx::query_scalar("SELECT external_id FROM users WHERE id = $1")
+            .bind(id)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert_eq!(external.as_deref(), Some("uuid-new"));
+
+    // Without the option, a provider's subject is not taken for a directory id.
+    let plain = resolve_user(
+        &state_for(pool.clone()),
+        &identity("s", "other@example.com"),
+    )
+    .await
+    .unwrap();
+    let external: Option<String> =
+        sqlx::query_scalar("SELECT external_id FROM users WHERE id = $1")
+            .bind(plain)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert_eq!(external, None);
+}

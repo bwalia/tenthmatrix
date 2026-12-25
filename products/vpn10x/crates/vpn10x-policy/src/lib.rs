@@ -242,6 +242,34 @@ pub fn evaluate(policies: &[AccessPolicyDocument], input: &EvaluationInput<'_>) 
     }
 }
 
+/// Whether any policy could still let this person reach `resource`, going by
+/// who they are alone. Device posture is not considered: it is reported on
+/// connect and is not available afterwards.
+///
+/// Follows [`evaluate`]: the first policy matching subject and resource
+/// decides, so a `connect: false` policy ahead of an allow is a no.
+pub fn entitled(
+    policies: &[AccessPolicyDocument],
+    user_email: &str,
+    groups: &[String],
+    resource: &str,
+) -> bool {
+    let input = EvaluationInput {
+        user_email,
+        groups,
+        resource,
+        posture: &[],
+        device_managed: false,
+    };
+    policies
+        .iter()
+        .find(|p| {
+            matches_subjects(p, &input)
+                && p.spec.resources.iter().any(|r| r == resource || r == "*")
+        })
+        .is_some_and(|p| p.spec.action.connect)
+}
+
 fn matches_subjects(policy: &AccessPolicyDocument, input: &EvaluationInput<'_>) -> bool {
     let subjects = &policy.spec.subjects;
     if subjects.groups.is_empty() && subjects.users.is_empty() {
