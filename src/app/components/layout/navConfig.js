@@ -68,6 +68,7 @@ export const NAV_GROUPS = [
       { key: 'solBackOffice', href: '/solutions/back-office', icon: Workflow },
       { key: 'solSupport', href: '/solutions/customer-support', icon: Headset },
       { key: 'solCustomApps', href: '/solutions/custom-apps', icon: AppWindow },
+      { key: 'aiDevTeam', href: '/ai-software-development', icon: Bot },
       { key: 'solPlatforms', href: '/solutions/platforms-devops', icon: Server },
       { key: 'agentJourney', href: '/ai-agent-journey', icon: Route },
     ],

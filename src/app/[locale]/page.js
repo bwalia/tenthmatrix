@@ -9,6 +9,8 @@ import CaseCard from '@/app/components/work/CaseCard';
 import SolutionCards, { solutionCardItems } from '@/app/components/solutions/SolutionCards';
 import Term from '@/app/components/glossary/Term';
 import { BOOK_CALL_HREF } from '@/app/components/layout/navConfig';
+import StatsBand from '@/app/components/sections/StatsBand';
+import { headlineFigures } from '@/lib/deliveryMetrics';
 import s from './home.module.scss';
 
 export const dynamic = 'force-static';
@@ -77,11 +79,17 @@ export default async function HomePage({ params }) {
   const t = await getTranslations({ locale });
   const href = (p) => `/${locale}${p}`;
 
-  const [work, solutions, glossary] = await Promise.all([
+  const [work, solutions, glossary, aiDev] = await Promise.all([
     loadPage('our-work.json', locale),
     loadPage('solutions.json', locale),
     loadPage('glossary.json', locale),
+    loadPage('ai-software-development.json', locale),
   ]);
+  const fig = headlineFigures(locale);
+  // Measured-delivery band: four of the page's headline figures.
+  const deliveryStats = (aiDev?.stats?.items || [])
+    .filter((it) => ['median', 'aiShare', 'offHours', 'stopped'].includes(it.key))
+    .map((it) => ({ label: it.label, value: fig[it.key] }));
   const everyone = [...(work.cases || []), ...(work.track || [])];
   const logos = LOGO_SLUGS.map((slug) => everyone.find((c) => c.slug === slug)).filter(Boolean);
   const featured = work.cases.filter((c) => c.featured).slice(0, 3);
@@ -156,6 +164,22 @@ export default async function HomePage({ params }) {
           ))}
         </Reveal>
       </Section>
+
+      {aiDev?.home && (
+        <Section
+          id="delivery"
+          eyebrow={aiDev.home.eyebrow}
+          title={aiDev.home.title}
+          lede={aiDev.home.lede}
+          actions={
+            <Button href={href('/ai-software-development')} variant="tertiary" arrow prefetch={false}>
+              {aiDev.home.link}
+            </Button>
+          }
+        >
+          <StatsBand stats={deliveryStats} />
+        </Section>
+      )}
 
       <Section id="what-we-build" eyebrow={t('home.build.eyebrow')} title={t('home.build.title')} lede={t('home.build.lede')}>
         <ul className={s.build}>

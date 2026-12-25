@@ -26,6 +26,7 @@ const corePages = {
   insights: { changefreq: 'weekly', priority: '0.8' },
   'contact-us': { changefreq: 'monthly', priority: '0.7' },
   'outsource-ai-development': { changefreq: 'monthly', priority: '0.9' },
+  'ai-software-development': { changefreq: 'weekly', priority: '0.9' },
   'why-tenthmatrix-agents': { changefreq: 'monthly', priority: '0.8' },
   'start-a-project': { changefreq: 'monthly', priority: '0.8' },
 };
