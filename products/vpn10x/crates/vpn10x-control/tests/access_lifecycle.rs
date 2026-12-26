@@ -510,7 +510,8 @@ async fn a_gateway_hands_out_only_its_own_range(pool: PgPool) {
             .unwrap()
             .parse()
             .unwrap();
-        assert!(last > 128, "{ip}");
+        // A slice of the network, not a subnet: its first address is usable.
+        assert!(last >= 128, "{ip}");
     }
 }
 
