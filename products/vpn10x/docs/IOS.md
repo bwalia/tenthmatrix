@@ -17,11 +17,11 @@ VPN10x (app)  ──▶ control plane          sign in, register, create session
       └──▶ VPN10xTunnel (NEPacketTunnelProvider) ──▶ WireGuardKit ──▶ wireguard-go
 ```
 
-The app makes every decision that needs a user — signing in, choosing a network,
-creating a session — and the extension does one thing: bring an interface up
-from a configuration the app left for it. The extension has no UI, may be
-started by the system while the screen is locked, and is killed without
-ceremony if it uses too much memory, so it is kept as small as it can be.
+The app does what needs a person: signing in and choosing a network. The
+extension opens the session itself, renews it before it expires, moves to
+another gateway when one stops answering, and ends the tunnel with a reason when
+access is taken away. It has to, because iOS suspends the app soon after it
+leaves the screen. The rules are the same as in the Android and desktop clients.
 
 See [apps/vpn10x-apple/README.md](../apps/vpn10x-apple/README.md) for building it.
 
@@ -108,6 +108,10 @@ itself.
 The app compiles, the extension links wireguard-go, and everything testable off
 a device is tested — kit tests covering the wire format, OpsAPI sign-in, PKCE against the RFC
 vector, key handling, posture and validation.
+
+The extension's renewal, reconnection and the assistant screen were written
+without a Mac: the shared code that decides those things is tested, but the app
+and extension have to be compiled and tried by whoever builds them next.
 
 Nobody has watched it carry a packet. Network Extensions do not load in the
 Simulator, so the tunnel can only be exercised on a physical device with the

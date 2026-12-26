@@ -5,6 +5,7 @@
 # WireGuard sources and generates the Xcode project, neither of which is
 # committed.
 
+SHELL     := /bin/bash
 REVISION  := $(shell cat WIREGUARD_REVISION)
 UPSTREAM  := Packages/WireGuardKit/upstream
 SIMULATOR ?= platform=iOS Simulator,name=iPhone 17 Pro
@@ -39,15 +40,13 @@ project:
 
 # Runs on a simulator, which is possible only because VPN10xKit does not link the
 # Go library. Everything asserted here is wire format, crypto and parsing.
+# pipefail, or the formatter's success would hide a failed test.
 test:
-	xcodebuild test \
+	set -o pipefail; xcodebuild test \
 		-project VPN10x.xcodeproj \
 		-scheme VPN10xKit \
 		-destination '$(SIMULATOR)' \
-		| xcbeautify 2>/dev/null || xcodebuild test \
-		-project VPN10x.xcodeproj \
-		-scheme VPN10xKit \
-		-destination '$(SIMULATOR)'
+		| if command -v xcbeautify >/dev/null; then xcbeautify; else cat; fi
 
 # The tunnel links libwg-go.a, which has no simulator slice, so the only way to
 # compile it is for a device. Signing is off: this proves it builds, not that it

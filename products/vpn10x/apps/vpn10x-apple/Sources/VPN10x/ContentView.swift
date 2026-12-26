@@ -184,60 +184,96 @@ struct OpsAPISignInView: View {
 struct StatusView: View {
     @Environment(AppModel.self) private var model
 
+    /// A tunnel that is reconnecting is still this app's tunnel: the button
+    /// has to stop it, not start another.
+    private var isActive: Bool { model.tunnelStatus == .connected || model.tunnelStatus.isBusy }
+
     var body: some View {
         @Bindable var model = model
 
         List {
             Section {
-                LabeledContent("Status", value: model.tunnelStatus.label)
-                    .accessibilityIdentifier("tunnel-status")
-                if let state = model.sessionState {
-                    LabeledContent("Network", value: state.networkName)
-                    LabeledContent("Address", value: state.assignedIP)
-                    LabeledContent("Expires", value: state.expiresAt.formatted(date: .abbreviated, time: .shortened))
+                VStack(spacing: 14) {
+                    Image(systemName: symbol)
+                        .font(.system(size: 60))
+                        .foregroundStyle(tint)
+                        .contentTransition(.symbolEffect(.replace))
+                        .accessibilityHidden(true)
+                    Text(model.tunnelStatus == .invalid ? "Disconnected" : model.tunnelStatus.label)
+                        .font(.title2.bold())
+                        .accessibilityIdentifier("tunnel-status")
+                    if isActive {
+                        Button(role: .destructive) {
+                            Task { await model.disconnect() }
+                        } label: {
+                            Text("Disconnect").frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.bordered)
+                        .accessibilityIdentifier("disconnect")
+                    } else {
+                        Button {
+                            Task { await model.connect() }
+                        } label: {
+                            Text("Connect").frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(model.busy || model.selectedNetwork == nil)
+                        .accessibilityIdentifier("connect")
+                    }
                 }
-                if let email = model.email {
-                    LabeledContent("Signed in", value: email)
-                }
+                .controlSize(.large)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
             }
 
-            // Directly under the status, not in the footer of the last section.
-            // An error from pressing Connect belongs where it can be read
-            // without scrolling past everything else to find it.
+            // Directly under the button, where it can be read without
+            // scrolling past everything else to find it.
             if model.errorMessage != nil {
                 Section { ErrorText() }
             }
 
-            Section("Posture") {
-                LabeledContent("Summary", value: model.postureSummary)
-                ForEach(model.posture) { signal in
-                    PostureRow(signal: signal)
+            Section {
+                if isActive, let state = model.sessionState {
+                    LabeledContent("Network", value: state.networkName)
+                    LabeledContent("Address", value: state.assignedIp)
+                    LabeledContent("Renews before", value: state.expiresAt.formatted(date: .abbreviated, time: .shortened))
+                } else if model.networks.count > 1 {
+                    Picker("Network", selection: $model.selectedNetwork) {
+                        ForEach(model.networks) { network in
+                            Text(network.name).tag(Optional(network))
+                        }
+                    }
+                } else if let network = model.selectedNetwork {
+                    LabeledContent("Network", value: network.name)
+                } else {
+                    Text("No networks are open to you yet. Ask your administrator.")
+                        .foregroundStyle(.secondary)
                 }
             }
 
-            if model.tunnelStatus != .connected {
-                Section("Connect") {
-                    if model.networks.count > 1 {
-                        Picker("Network", selection: $model.selectedNetwork) {
-                            ForEach(model.networks) { network in
-                                Text(network.name).tag(Optional(network))
-                            }
-                        }
-                    }
-                    Button("Connect") { Task { await model.connect() } }
-                        .disabled(model.busy || model.selectedNetwork == nil)
-                        .accessibilityIdentifier("connect")
-                }
-            } else {
+            if let assistant = model.assistant {
                 Section {
-                    Button("Disconnect", role: .destructive) {
-                        Task { await model.disconnect() }
+                    NavigationLink {
+                        AssistantView(model: assistant)
+                    } label: {
+                        Label("Assistant", systemImage: "sparkles")
                     }
-                    .disabled(model.busy)
+                    .accessibilityIdentifier("assistant")
                 }
             }
 
             Section {
+                DisclosureGroup("Device checks: \(model.postureSummary)") {
+                    ForEach(model.posture) { signal in
+                        PostureRow(signal: signal)
+                    }
+                }
+            }
+
+            Section {
+                if let email = model.email {
+                    LabeledContent("Signed in", value: email)
+                }
                 Button("Sign out") { Task { await model.signOut() } }
                     .disabled(model.busy)
                     .accessibilityIdentifier("sign-out")
@@ -255,6 +291,16 @@ struct StatusView: View {
             .disabled(model.busy)
         }
         #endif
+    }
+
+    private var symbol: String {
+        if model.tunnelStatus == .connected { return "lock.shield.fill" }
+        return model.tunnelStatus.isBusy ? "arrow.triangle.2.circlepath" : "lock.open"
+    }
+
+    private var tint: Color {
+        if model.tunnelStatus == .connected { return .green }
+        return model.tunnelStatus.isBusy ? .orange : .secondary
     }
 }
 

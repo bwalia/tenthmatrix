@@ -30,6 +30,9 @@ public final class AppModel {
     public var errorMessage: String?
     public var busy = false
 
+    /// Set when this person may use the assistant.
+    var assistant: AssistantModel?
+
     /// What the configured control plane offers; nil until it has answered.
     public var signInMethods: SignInMethods?
     /// Set while OpsAPI waits for the code it emailed.
@@ -56,7 +59,9 @@ public final class AppModel {
     private let shared = SharedStore()
     private let tunnel = TunnelController()
     private var client: ControlPlaneClient?
-    private var deviceID: UUID?
+    /// True from pressing Disconnect or Sign out, so that the tunnel ending is
+    /// not then reported as a failure.
+    private var stopping = false
     private var statusObserver: NSObjectProtocol?
 
     /// Matches the entitlement on both targets. A mismatch shows up as the
@@ -103,7 +108,8 @@ public final class AppModel {
         try? await tunnel.load()
         tunnelStatus = tunnel.status
 
-        guard let token = keychain.get(.accessToken) else {
+        email = UserDefaults.standard.string(forKey: Self.emailKey)
+        guard let token = keychain.get(.accessToken), email != nil else {
             phase = .signedOut
             await refreshSignInMethods()
             return
@@ -111,7 +117,19 @@ public final class AppModel {
         client = ControlPlaneClient(baseURL: controlPlaneURL, accessToken: token)
         phase = .signedIn
         await refreshNetworks()
+        await refreshAssistant()
     }
+
+    /// Back in the foreground: the extension may have renewed the session, or
+    /// lost it, while the app was suspended.
+    public func resume() async {
+        guard phase == .signedIn else { return }
+        tunnelStatus = tunnel.status
+        sessionState = shared.tunnelState
+        await refreshNetworks()
+    }
+
+    private static let emailKey = "signed_in_email"
 
     /// Ask the control plane which sign-in methods to show.
     public func refreshSignInMethods() async {
@@ -184,10 +202,10 @@ public final class AppModel {
         await client.setAccessToken(token.accessToken)
         self.client = client
         email = token.email
+        UserDefaults.standard.set(token.email, forKey: Self.emailKey)
         phase = .signedIn
-
-        try await registerDevice()
         await refreshNetworks()
+        await refreshAssistant()
     }
 
     /// Sign in against a local development control plane.
@@ -206,20 +224,32 @@ public final class AppModel {
     }
 
     public func signOut() async {
-        await perform {
-            try? await self.tunnel.stop()
-            self.keychain.remove(.accessToken)
-            // The WireGuard private key stays: the gateway still knows this
-            // device by its public half, and throwing it away would orphan that
-            // registration for no gain.
-            self.shared.tunnelState = nil
-            self.client = nil
-            self.email = nil
-            self.networks = []
-            self.sessionState = nil
-            self.phase = .signedOut
-        }
+        busy = true
+        stopping = true
+        // The tunnel first: ending its session needs the sign-in.
+        await tunnel.stop()
+        await tunnel.forget()
+        try? await client?.signOut()
+        forgetSignIn()
+        errorMessage = nil
+        stopping = false
+        busy = false
         await refreshSignInMethods()
+    }
+
+    /// The WireGuard key stays: it is this person's device to the gateway, and
+    /// signing in again should not make a new one.
+    private func forgetSignIn() {
+        keychain.remove(.accessToken)
+        UserDefaults.standard.removeObject(forKey: Self.emailKey)
+        shared.tunnelState = nil
+        client = nil
+        email = nil
+        networks = []
+        selectedNetwork = nil
+        sessionState = nil
+        assistant = nil
+        phase = .signedOut
     }
 
     // MARK: - Networks and sessions
@@ -228,99 +258,57 @@ public final class AppModel {
         guard let client else { return }
         do {
             networks = try await client.networks()
-            if selectedNetwork == nil { selectedNetwork = networks.first }
+            // Keep the choice while it is still allowed.
+            selectedNetwork = networks.first { $0.id == selectedNetwork?.id } ?? networks.first
         } catch {
-            errorMessage = error.localizedDescription
+            await report(error)
         }
+    }
+
+    private func refreshAssistant() async {
+        guard let client else { return }
+        let administrator = try? await client.administrator()
+        assistant = administrator?.assistant == true ? AssistantModel(client: client) : nil
     }
 
     public func connect() async {
         // Returning silently here is how a button press becomes nothing at all.
-        // Both of these are states a user can reach — signed out by an expired
-        // token, or pressing Connect before the network list has arrived — and
-        // both deserve a sentence rather than a shrug.
-        guard let client else {
+        guard client != nil, let email else {
             errorMessage = ControlPlaneClient.ClientError.notSignedIn.localizedDescription
             return
         }
         guard let network = selectedNetwork else {
-            errorMessage = "No network selected yet. Pull to refresh if the list is empty."
+            errorMessage = "No network selected yet. Refresh if the list is empty."
             return
         }
+        posture = Posture.collect()
+        let order = TunnelOrder(
+            controlPlane: controlPlaneURL, email: email, networkId: network.id, networkName: network.name
+        )
+        let sessions = SessionService(order: order, keychain: keychain)
         await perform {
-            let deviceID = try await self.ensureDevice()
-            self.posture = Posture.collect()
-
-            let response: CreateSessionResponse
+            let first = try await sessions.open()
             do {
-                response = try await client.createSession(
-                    CreateSessionRequest(
-                        networkId: network.id,
-                        deviceId: deviceID,
-                        posture: self.posture
-                    )
-                )
-            } catch ControlPlaneClient.ClientError.http(status: 403, body: _) {
-                // The control plane answers every refusal with a bare 403 and
-                // keeps the reason in its audit log, so name the possibilities.
-                throw SessionError.refused
+                try await self.tunnel.start(order: order, first: first)
+            } catch {
+                await sessions.end(first)
+                throw error
             }
-            guard response.decision.allow else {
-                throw SessionError.denied(response.decision.reason)
-            }
-
-            let keypair = try self.keychain.wireguardKeypair()
-            let request = try TunnelRequest(
-                config: response.wireguard,
-                privateKey: keypair.privateKey,
-                networkName: network.name
-            )
-            try await self.tunnel.start(
-                request: request,
-                serverDescription: response.wireguard.peerEndpoint
-            )
-
-            self.shared.tunnelState = TunnelState(
-                networkName: network.name,
-                assignedIP: response.session.assignedIp,
-                expiresAt: response.session.expiresAt
-            )
-            self.sessionState = self.shared.tunnelState
         }
     }
 
     public func disconnect() async {
-        await perform {
-            try await self.tunnel.stop()
-            self.shared.tunnelState = nil
-            self.sessionState = nil
-        }
+        busy = true
+        stopping = true
+        await tunnel.stop()
+        tunnelStatus = tunnel.status
+        sessionState = nil
+        errorMessage = nil
+        stopping = false
+        busy = false
     }
 
     // MARK: - Plumbing
-
-    private func ensureDevice() async throws -> UUID {
-        if let deviceID { return deviceID }
-        return try await registerDevice()
-    }
-
-    @discardableResult
-    private func registerDevice() async throws -> UUID {
-        guard let client else { throw ControlPlaneClient.ClientError.notSignedIn }
-        let keypair = try keychain.wireguardKeypair()
-        let response = try await client.registerDevice(
-            RegisterDeviceRequest(
-                name: DeviceInfo.name,
-                platform: DeviceInfo.platform,
-                osVersion: DeviceInfo.osVersion,
-                agentVersion: Bundle.main.shortVersion,
-                wireguardPublicKey: keypair.publicKey,
-                posture: posture
-            )
-        )
-        deviceID = response.device.id
-        return response.device.id
-    }
 
     private func observeTunnelStatus() {
         statusObserver = NotificationCenter.default.addObserver(
@@ -331,8 +319,34 @@ public final class AppModel {
             MainActor.assumeIsolated {
                 guard let self else { return }
                 self.tunnelStatus = self.tunnel.status
+                self.sessionState = self.shared.tunnelState
+                if self.tunnelStatus == .disconnected, !self.stopping {
+                    Task { await self.explainDisconnect() }
+                }
             }
         }
+    }
+
+    /// A tunnel that ends by itself says why; otherwise the person only finds
+    /// out that something stopped working.
+    private func explainDisconnect() async {
+        guard phase == .signedIn, let error = await tunnel.lastError() else { return }
+        await report(error)
+    }
+
+    /// Show an error, and return to sign-in when it means the sign-in is over.
+    private func report(_ error: Error) async {
+        let access = (error as NSError).domain == AccessError.domain
+            ? error as NSError : AccessError.make(error)
+        if access.code == 401, phase == .signedIn {
+            stopping = true
+            await tunnel.stop()
+            await tunnel.forget()
+            forgetSignIn()
+            stopping = false
+            await refreshSignInMethods()
+        }
+        errorMessage = access.localizedDescription
     }
 
     private func perform(_ work: @escaping () async throws -> Void) async {
@@ -341,28 +355,11 @@ public final class AppModel {
         do {
             try await work()
         } catch {
-            errorMessage = error.localizedDescription
+            // Refused while signing in is about the details given, not about a
+            // sign-in that ended.
+            if phase == .signedIn { await report(error) } else { errorMessage = error.localizedDescription }
         }
         tunnelStatus = tunnel.status
         busy = false
-    }
-
-    enum SessionError: Error, LocalizedError {
-        case denied(String)
-        case refused
-
-        var errorDescription: String? {
-            switch self {
-            case .denied(let reason):
-                return "Access denied: \(reason)"
-            case .refused:
-                return """
-                    Access denied. Your OpsAPI account may no longer be active \
-                    or hold a role that grants VPN access, policy may not allow \
-                    this network, or this device was revoked. Your administrator \
-                    can see which in the audit log.
-                    """
-            }
-        }
     }
 }

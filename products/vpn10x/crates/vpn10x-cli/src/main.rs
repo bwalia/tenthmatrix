@@ -76,8 +76,11 @@ enum Commands {
         #[arg(long)]
         json: bool,
     },
-    /// Sign out and forget the session.
-    Logout,
+    /// Disconnect, sign out and forget the session.
+    Logout {
+        #[command(flatten)]
+        privilege: Privilege,
+    },
     /// Show sign-in, posture, and tunnel state.
     Status {
         /// Emit the status as JSON, for another program to read.
@@ -134,6 +137,18 @@ enum Commands {
     Devices,
     Policy,
     Diagnostics,
+    /// Look after the current connection. Started by `connect`.
+    #[cfg(unix)]
+    #[command(hide = true)]
+    Keep,
+    /// Run the tunnel for user UID. Started as root by `connect`.
+    #[cfg(unix)]
+    #[command(hide = true)]
+    TunnelHelper {
+        uid: u32,
+        #[arg(long)]
+        serve: bool,
+    },
 }
 
 #[derive(Debug, Subcommand)]
@@ -286,6 +301,16 @@ async fn main() -> anyhow::Result<()> {
         }
     }
 
+    // As root, on someone else's behalf: it must not touch their state either.
+    #[cfg(unix)]
+    if let Commands::TunnelHelper { uid, serve } = &cli.command {
+        return if *serve {
+            vpn10x_agent::helper::serve(*uid).await
+        } else {
+            vpn10x_agent::helper::start(*uid).await
+        };
+    }
+
     let mut state = AgentState::load()?;
     if let Some(url) = cli.control_url {
         state.set_control_url(&url)?;
@@ -401,8 +426,11 @@ async fn main() -> anyhow::Result<()> {
                 state.device_name.as_deref().unwrap_or("?")
             );
         }
-        Commands::Logout => {
-            client.logout(&mut state)?;
+        Commands::Logout { privilege } => {
+            #[cfg(unix)]
+            let _lock = vpn10x_agent::keeper::lock()?;
+            state = AgentState::load()?;
+            client.logout(&mut state, privilege.escalation()).await?;
             println!("Signed out");
         }
         Commands::Status { json } => print_status(&state, json)?,
@@ -433,10 +461,19 @@ async fn main() -> anyhow::Result<()> {
                 println!("Session created; tunnel not started (--no-tunnel).");
                 resp
             } else {
-                let (resp, tunnel) = client
+                #[cfg(unix)]
+                let resp = vpn10x_agent::keeper::connect(
+                    &client,
+                    &mut state,
+                    network.as_deref(),
+                    privilege.escalation(),
+                )
+                .await?;
+                #[cfg(not(unix))]
+                let (resp, _) = client
                     .connect_and_bring_up(&mut state, network.as_deref(), privilege.escalation())
                     .await?;
-                println!("Connected on {}", tunnel.interface());
+                println!("Connected on {}", vpn10x_agent::tunnel::state().interface());
                 resp
             };
             println!("Assigned IP: {}", resp.session.assigned_ip);
@@ -454,6 +491,9 @@ async fn main() -> anyhow::Result<()> {
             no_tunnel,
             privilege,
         } => {
+            #[cfg(unix)]
+            let _lock = vpn10x_agent::keeper::lock()?;
+            state = AgentState::load()?;
             if state.mode() == Mode::Direct {
                 profile::disconnect(privilege.escalation()).await?;
                 println!("Disconnected");
@@ -489,6 +529,10 @@ async fn main() -> anyhow::Result<()> {
         Commands::Assistant { command } => assistant_command(&client, &state, command).await?,
         Commands::Profile { command } => profile_command(&mut state, command)?,
         Commands::Dns { command } => dns_command(command).await?,
+        #[cfg(unix)]
+        Commands::Keep => vpn10x_agent::keeper::keep(&client).await?,
+        #[cfg(unix)]
+        Commands::TunnelHelper { .. } => unreachable!("handled before state is loaded"),
         Commands::Devices => {
             println!(
                 "{}  {}  {}",
@@ -620,6 +664,9 @@ fn print_status(state: &AgentState, json: bool) -> anyhow::Result<()> {
             println!("Device:     {}", status.device.as_deref().unwrap_or("-"));
             println!("Identity:   {}", status.identity);
         }
+    }
+    if let Some(notice) = &status.notice {
+        println!("Notice:     {notice}");
     }
     println!("Posture:    {}", status.posture);
     for signal in &status.posture_signals {
