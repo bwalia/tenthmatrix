@@ -13,6 +13,37 @@ use crate::posture;
 use crate::state::AgentState;
 use crate::tunnel::{self, Escalation, TunnelState};
 
+/// A no that asking again will not change.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Refused {
+    SignedOut,
+    Denied,
+}
+
+impl std::fmt::Display for Refused {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Refused::SignedOut => "Your sign-in has ended. Sign in again.",
+            Refused::Denied => {
+                "create session: access was refused. Your account, this device's posture, or \
+                 the network's policy does not allow it; if you were recently removed from \
+                 the directory, this is why"
+            }
+        })
+    }
+}
+
+impl std::error::Error for Refused {}
+
+/// The response, or a [`Refused`] the caller can recognise.
+fn accepted(response: reqwest::Response) -> Result<reqwest::Response> {
+    match response.status().as_u16() {
+        401 => Err(Refused::SignedOut.into()),
+        403 => Err(Refused::Denied.into()),
+        _ => Ok(response.error_for_status()?),
+    }
+}
+
 pub struct ControlClient {
     pub(crate) http: reqwest::Client,
 }
@@ -20,7 +51,10 @@ pub struct ControlClient {
 impl ControlClient {
     pub fn new() -> Self {
         Self {
-            http: reqwest::Client::new(),
+            http: reqwest::Client::builder()
+                .connect_timeout(std::time::Duration::from_secs(10))
+                .build()
+                .expect("default TLS"),
         }
     }
 
@@ -113,14 +147,25 @@ impl ControlClient {
     }
 
     pub async fn ensure_device(&self, state: &mut AgentState) -> Result<Uuid> {
-        if let Some(id) = state.device_id {
+        if let (Some(id), true) = (state.device_id, state.device_user == state.user_id) {
             return Ok(id);
         }
+        // Registering a key again gives back the same device, so someone who
+        // signs out and in again, or takes turns here, keeps theirs.
         let store = vpn10x_crypto::FileKeyStore::new(AgentState::keystore_dir()?)?;
-        let kp = generate_wireguard_keypair();
-        store
-            .store("wg.private", kp.private_key_b64.as_bytes())
-            .await?;
+        let name = state.key_name();
+        let kept = store.retrieve(&name).await.ok().and_then(|k| {
+            let private = String::from_utf8(k.to_vec()).ok()?;
+            vpn10x_crypto::public_key_from_private(&private)
+        });
+        let public_key = match kept {
+            Some(public) => public,
+            None => {
+                let kp = generate_wireguard_keypair();
+                store.store(&name, kp.private_key_b64.as_bytes()).await?;
+                kp.public_key_b64
+            }
+        };
 
         let hostname = hostname();
         let req = RegisterDeviceRequest {
@@ -128,7 +173,7 @@ impl ControlClient {
             platform: std::env::consts::OS.into(),
             os_version: Some(std::env::consts::ARCH.into()),
             agent_version: Some(env!("CARGO_PKG_VERSION").into()),
-            wireguard_public_key: kp.public_key_b64.clone(),
+            wireguard_public_key: public_key,
             posture: posture::collect(),
         };
         let resp: RegisterDeviceResponse = self
@@ -146,6 +191,7 @@ impl ControlClient {
             .json()
             .await?;
         state.device_id = Some(resp.device.id);
+        state.device_user = state.user_id;
         state.device_name = Some(resp.device.name);
         state.wireguard_public_key = Some(resp.device.wireguard_public_key);
         state.save()?;
@@ -153,7 +199,7 @@ impl ControlClient {
     }
 
     pub async fn list_networks(&self, state: &AgentState) -> Result<Vec<Network>> {
-        let networks: Vec<Network> = self
+        let response = self
             .http
             .get(format!(
                 "{}/api/v1/networks",
@@ -161,17 +207,25 @@ impl ControlClient {
             ))
             .headers(auth_headers(state)?)
             .send()
-            .await?
-            .error_for_status()?
-            .json()
             .await?;
-        Ok(networks)
+        Ok(accepted(response)?.json().await?)
     }
 
     pub async fn connect(
         &self,
         state: &mut AgentState,
         network_name: Option<&str>,
+    ) -> Result<CreateSessionResponse> {
+        self.connect_avoiding(state, network_name, None).await
+    }
+
+    /// [`connect`](Self::connect), but not through the gateway with this
+    /// public key if there is another.
+    pub async fn connect_avoiding(
+        &self,
+        state: &mut AgentState,
+        network_name: Option<&str>,
+        avoid_gateway: Option<&str>,
     ) -> Result<CreateSessionResponse> {
         let device_id = self.ensure_device(state).await?;
         let networks = self.list_networks(state).await?;
@@ -187,6 +241,7 @@ impl ControlClient {
             network_id: network.id,
             device_id,
             posture: posture::collect(),
+            avoid_gateway: avoid_gateway.map(str::to_owned),
         };
         let response = self
             .http
@@ -200,11 +255,8 @@ impl ControlClient {
             .await?;
         let resp: CreateSessionResponse = match response.status().as_u16() {
             200..=299 => response.json().await?,
-            403 => anyhow::bail!(
-                "create session: access was refused. Your account, this device's posture, or \
-                 the network's policy does not allow it; if you were recently removed from \
-                 the directory, this is why"
-            ),
+            401 => return Err(Refused::SignedOut.into()),
+            403 => return Err(Refused::Denied.into()),
             503 => anyhow::bail!(
                 "create session: the control plane could not check your account with the \
                  directory just now; try again shortly"
@@ -270,22 +322,34 @@ impl ControlClient {
                 .send()
                 .await;
         }
-        state.session = None;
-        state.wireguard = None;
-        state.network_name = None;
-        state.save()?;
-        Ok(())
+        state.end_session();
+        state.save()
     }
 
-    pub fn logout(&self, state: &mut AgentState) -> Result<()> {
-        state.access_token = None;
-        state.email = None;
-        state.user_id = None;
-        state.session = None;
-        state.wireguard = None;
-        state.network_name = None;
-        state.save()?;
-        Ok(())
+    /// Sign out: the tunnel first, then the session and the sign-in on the
+    /// control plane, then here. The device and its key are kept for when the
+    /// same person signs in again.
+    pub async fn logout(&self, state: &mut AgentState, escalation: Escalation) -> Result<()> {
+        // An imported profile's tunnel is not this account's to stop.
+        if state.session.is_some() && state.profile.is_none() {
+            tunnel::down(&AgentState::wg_conf_path()?, escalation).await?;
+        }
+        self.disconnect(state).await?;
+        if state.access_token.is_some() {
+            // Best effort: being offline must not keep anyone signed in.
+            let _ = self
+                .http
+                .post(format!(
+                    "{}/api/v1/sign-out",
+                    state.control_url.trim_end_matches('/')
+                ))
+                .headers(auth_headers(state)?)
+                .json(&serde_json::json!({}))
+                .send()
+                .await;
+        }
+        state.forget_sign_in();
+        state.save()
     }
 }
 

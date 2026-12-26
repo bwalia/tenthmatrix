@@ -58,10 +58,27 @@ import Testing
     /// The two processes share nothing but these bytes.
     @Test func aRequestSurvivesTheTripToTheExtension() throws {
         let original = try TunnelRequest(
-            config: config(), privateKey: "cHJpdmF0ZQ==", networkName: "development"
+            config: config(), privateKey: "cHJpdmF0ZQ==", networkName: "development",
+            sessionId: UUID(), expiresAt: Date(timeIntervalSince1970: 1_800_000_000)
         )
         let restored = try TunnelRequest.decode(from: original.encoded())
         #expect(restored == original)
+        #expect(restored.sessionId != nil)
+    }
+
+    @Test func theStoredOrderAndStateSurviveTheTripToo() throws {
+        let order = TunnelOrder(
+            controlPlane: URL(string: "https://vpn.example.com/")!, email: "asha@example.com",
+            networkId: UUID(), networkName: "development"
+        )
+        #expect(try TunnelOrder.decode(from: order.encoded()) == order)
+
+        let state = TunnelState(
+            networkName: "development", assignedIp: "10.88.0.7",
+            expiresAt: Date(timeIntervalSince1970: 1_800_000_000)
+        )
+        let restored = try Wire.decoder().decode(TunnelState.self, from: Wire.encoder().encode(state))
+        #expect(restored == state)
     }
 
     /// No resolvers is a legitimate answer from a gateway, and must survive the

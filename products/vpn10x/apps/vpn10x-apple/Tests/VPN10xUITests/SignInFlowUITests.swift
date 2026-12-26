@@ -69,7 +69,10 @@ final class SignInFlowUITests: XCTestCase {
 
         // Posture is collected on the device and sent with the registration, so
         // its presence here means the round trip happened.
-        XCTAssertTrue(app.staticTexts["Posture"].exists, "posture section missing")
+        let checks = NSPredicate(format: "label BEGINSWITH 'Device checks'")
+        XCTAssertTrue(
+            app.descendants(matching: .any).matching(checks).firstMatch.exists, "device checks missing"
+        )
 
         attach(app.screenshot(), named: "signed-in")
     }

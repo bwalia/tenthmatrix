@@ -39,11 +39,11 @@ public struct Keychain: Sendable {
         self.accessGroup = accessGroup
     }
 
-    private func query(for item: Item) -> [String: Any] {
+    private func query(for account: String) -> [String: Any] {
         var query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
-            kSecAttrAccount as String: item.rawValue,
+            kSecAttrAccount as String: account,
             // On macOS, access groups only exist in the data protection
             // keychain; the legacy file keychain ignores them and prompts.
             // iOS has only the one keychain and ignores the flag.
@@ -55,13 +55,17 @@ public struct Keychain: Sendable {
         return query
     }
 
-    public func set(_ value: String, for item: Item) throws {
+    public func set(_ value: String, for item: Item) throws { try set(value, account: item.rawValue) }
+    public func get(_ item: Item) -> String? { get(account: item.rawValue) }
+    public func remove(_ item: Item) { remove(account: item.rawValue) }
+
+    private func set(_ value: String, account: String) throws {
         // Delete first rather than branching on whether it exists: SecItemAdd
         // and SecItemUpdate take different attribute sets, and getting that
         // wrong fails in ways that look like the value was written.
-        SecItemDelete(query(for: item) as CFDictionary)
+        SecItemDelete(query(for: account) as CFDictionary)
 
-        var attributes = query(for: item)
+        var attributes = query(for: account)
         attributes[kSecValueData as String] = Data(value.utf8)
         attributes[kSecAttrAccessible as String] =
             kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
@@ -84,8 +88,8 @@ public struct Keychain: Sendable {
         guard status == errSecSuccess else { throw KeychainError.unexpectedStatus(status) }
     }
 
-    public func get(_ item: Item) -> String? {
-        var query = query(for: item)
+    private func get(account: String) -> String? {
+        var query = query(for: account)
         query[kSecReturnData as String] = true
         query[kSecMatchLimit as String] = kSecMatchLimitOne
 
@@ -99,25 +103,28 @@ public struct Keychain: Sendable {
         return String(data: data, encoding: .utf8)
     }
 
-    public func remove(_ item: Item) {
-        SecItemDelete(query(for: item) as CFDictionary)
-        var withoutGroup = query(for: item)
+    private func remove(account: String) {
+        SecItemDelete(query(for: account) as CFDictionary)
+        var withoutGroup = query(for: account)
         withoutGroup.removeValue(forKey: kSecAttrAccessGroup as String)
         SecItemDelete(withoutGroup as CFDictionary)
     }
 
-    /// Return the stored private key, creating one on first use.
+    /// This person's WireGuard key on this device, made on first use.
     ///
-    /// Generating here rather than at registration means the key exists before
-    /// anything tries to register its public half, and that a re-registration
-    /// reuses the key the gateway already knows.
-    public func wireguardKeypair() throws -> WireGuardKeypair {
-        if let stored = get(.wireguardPrivateKey),
-           let pair = WireGuardKeypair(privateKeyBase64: stored) {
+    /// One per person, because a key belongs to whoever registered it: two
+    /// people sharing an iPad must not present the same one. It outlives
+    /// signing out, so signing in again is the same device to the gateway.
+    public func wireguardKeypair(owner: String) throws -> WireGuardKeypair {
+        let account = "\(Item.wireguardPrivateKey.rawValue)|\(owner.lowercased())"
+        if let stored = get(account: account), let pair = WireGuardKeypair(privateKeyBase64: stored) {
             return pair
         }
-        let generated = WireGuardKeypair()
-        try set(generated.privateKey, for: .wireguardPrivateKey)
-        return generated
+        // Earlier versions kept a single key; it belongs to whoever is first here.
+        let earlier = get(.wireguardPrivateKey).flatMap(WireGuardKeypair.init(privateKeyBase64:))
+        let pair = earlier ?? WireGuardKeypair()
+        try set(pair.privateKey, account: account)
+        remove(.wireguardPrivateKey)
+        return pair
     }
 }

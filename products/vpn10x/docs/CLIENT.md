@@ -47,8 +47,35 @@ desktop GUI must not, so escalation happens per command and is visible:
 - otherwise — the command is re-run under `sudo`, which may prompt on a terminal
 - `--no-sudo` refuses escalation, and the command fails instead
 
-There is no persistent privileged helper. That keeps the trust boundary obvious
-at the cost of a password prompt on each connect.
+Connecting asks once. On macOS and Linux, that approval also starts a small root
+helper which lasts as long as the connection, so that renewing, reconnecting and
+disconnecting don't ask again. It:
+
+- listens on `/var/run/vpn10x/<uid>.sock`, which only the person who connected
+  (and root) can open
+- does four things to the one `vpn10x` tunnel: replace it, pause it, take it
+  down, and read its counters
+- accepts addresses, keys, routes and names, and checks each one. It never takes
+  a config file, so nobody can use it to run a command as root through `PostUp`
+- exits when the tunnel is taken down, and is not installed or started at boot
+
+Any program running as you can use it while you are connected, as it could
+already use your sign-in.
+
+## Staying connected
+
+On macOS and Linux a background process, running as you, watches the tunnel. It
+opens a new session before the old one expires. If the gateway stops answering
+it asks the control plane for a different one: about 40 seconds while the tunnel
+is in use, up to 3½ minutes if nothing is being sent. If access has been taken
+away it ends the tunnel. `vpn10x status` and the desktop window say what
+happened.
+
+While it moves to another gateway the tunnel is briefly down, and traffic for
+private addresses uses the ordinary network. There is no kill switch.
+
+Windows has none of this yet: connect again when a session expires or a gateway
+fails.
 
 Everything one command needs root for runs as a single quoted `/bin/sh` script —
 for example taking a stale interface down and bringing the new one up — so
@@ -214,7 +241,7 @@ answers the names you choose and forwards the rest.
 
 ## Asking for privilege without a terminal
 
-`--gui` on `connect` and `disconnect` replaces the `sudo` prompt with the
+`--gui` on `connect`, `disconnect` and `logout` replaces the `sudo` prompt with the
 operating system's own authorization dialog — `osascript`'s
 `with administrator privileges` on macOS, `pkexec` elsewhere. It is for callers
 with no terminal, where `sudo` would block forever on a prompt nobody can
