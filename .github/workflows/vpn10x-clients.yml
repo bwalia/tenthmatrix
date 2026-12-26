@@ -38,7 +38,16 @@ jobs:
         os: [macos-latest, ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
+      # Elsewhere in the repository are file names Windows cannot create ("host:…").
+      # Git refuses even to list them without this; the sparse checkout below
+      # means it never tries to write them.
+      - name: let git read names Windows cannot use
+        if: runner.os == 'Windows'
+        working-directory: .
+        run: git config --global core.protectNTFS false
       - uses: actions/checkout@v4
+        with:
+          sparse-checkout: products/vpn10x
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
@@ -76,7 +85,16 @@ jobs:
             label: windows-x64
     runs-on: ${{ matrix.os }}
     steps:
+      # Elsewhere in the repository are file names Windows cannot create ("host:…").
+      # Git refuses even to list them without this; the sparse checkout below
+      # means it never tries to write them.
+      - name: let git read names Windows cannot use
+        if: runner.os == 'Windows'
+        working-directory: .
+        run: git config --global core.protectNTFS false
       - uses: actions/checkout@v4
+        with:
+          sparse-checkout: products/vpn10x
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
