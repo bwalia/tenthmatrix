@@ -74,4 +74,4 @@ connection carries no traffic.
 ## Building from source
 
 See [apps/vpn10x-desktop/README.md](../apps/vpn10x-desktop/README.md). CI builds
-every platform on each pull request (`.github/workflows/clients.yml`).
+every platform on each pull request (`.github/workflows/vpn10x-clients.yml` at the repository root).

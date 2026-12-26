@@ -1,26 +1,36 @@
-name: clients
+name: vpn10x-clients
 
-# The apps people install: the `vpn10x` CLI and the desktop window, for macOS,
-# Linux and Windows. Each pull request tests the client crates and builds an
-# installable app on all three, so "it works on my Mac" is not the only
-# evidence. A `v*` tag attaches the installers to the GitHub release.
+# The apps people install: the `vpn10x` CLI and desktop window for macOS, Linux
+# and Windows, the Android app, and the iPhone and Mac app. Each pull request
+# tests and builds them all, so "it works on my Mac" is not the only evidence.
+# A `vpn10x-v*` tag attaches the installers to the GitHub release.
 
 on:
   push:
     branches: [main]
-    tags: ["v*"]
+    tags: ["vpn10x-v*"]
+    paths: ["products/vpn10x/**", ".github/workflows/vpn10x-clients.yml"]
   pull_request:
+    paths: ["products/vpn10x/**", ".github/workflows/vpn10x-clients.yml"]
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: vpn10x-clients-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
   CARGO_TERM_COLOR: always
 
+defaults:
+  run:
+    working-directory: products/vpn10x
+
 jobs:
   # The agent, CLI and resolver on each OS they ship to. The control plane and
-  # gateway are Linux services and are covered by ci.yml.
+  # gateway are Linux services and are covered by vpn10x-ci.yml.
   test:
     strategy:
       fail-fast: false
@@ -33,6 +43,8 @@ jobs:
         with:
           components: clippy
       - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: products/vpn10x -> target
       - name: clippy
         run: cargo clippy -p vpn10x-agent -p vpn10x-cli -p vpn10x-dns -p vpn10x-types --all-targets -- -D warnings
       - name: test
@@ -71,13 +83,13 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: |
-            . -> target
-            apps/vpn10x-desktop/src-tauri -> target
+            products/vpn10x -> target
+            products/vpn10x/apps/vpn10x-desktop/src-tauri -> target
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: apps/vpn10x-desktop/package-lock.json
+          cache-dependency-path: products/vpn10x/apps/vpn10x-desktop/package-lock.json
 
       - name: webview and packaging libraries (Linux)
         if: runner.os == 'Linux'
@@ -103,11 +115,11 @@ jobs:
       # the same tests.
       - name: bridge tests
         if: matrix.label != 'macos-x64'
-        working-directory: apps/vpn10x-desktop/src-tauri
+        working-directory: products/vpn10x/apps/vpn10x-desktop/src-tauri
         run: cargo test
 
       - name: build the app
-        working-directory: apps/vpn10x-desktop
+        working-directory: products/vpn10x/apps/vpn10x-desktop
         run: |
           npm ci
           npm test
@@ -132,19 +144,66 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: vpn10x-${{ matrix.label }}
-          path: dist-${{ matrix.label }}/*
+          path: products/vpn10x/dist-${{ matrix.label }}/*
           if-no-files-found: error
 
+  android:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: products/vpn10x/apps/vpn10x-android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew testDebugUnitTest lintRelease assembleDebug assembleDebugAndroidTest assembleRelease
+      # Unsigned: a release is signed with a key that is not in this repository.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: products/vpn10x/apps/vpn10x-android/app/build/outputs/apk/*/*.apk
+          if-no-files-found: error
+
+  # Compiles the packet tunnels too, which cannot run on a simulator. Unsigned:
+  # Apple grants the Network Extension entitlement per team.
+  apple:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: products/vpn10x/apps/vpn10x-apple
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+      - run: brew install xcodegen
+      - run: make bootstrap
+      - name: tests, on whichever iPhone simulator this image has
+        run: |
+          set -o pipefail
+          id=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
+          make test SIMULATOR="id=$id"
+      - run: make build-device
+      - run: make build-mac
+
   publish:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/vpn10x-v')
     needs: desktop
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: .
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:
           path: dist
+          pattern: vpn10x-*
           merge-multiple: true
       - name: checksums
         run: cd dist && sha256sum * > SHA256SUMS && cat SHA256SUMS
