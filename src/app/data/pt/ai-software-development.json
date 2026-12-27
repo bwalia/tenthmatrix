@@ -1,0 +1,279 @@
+{
+  "meta": {
+    "title": "Equipa de desenvolvimento de software acelerada por IA: agentes de código, agente de QA e lançamentos controlados | TenthMatrix",
+    "description": "Engenheiros sénior com agentes de código de IA a trabalhar em paralelo 24 horas por dia, um agente de QA que testa cada alteração e lançamentos que só chegam à produção quando a QA é aprovada. Dados de entrega medidos, não promessas.",
+    "keywords": "serviços de desenvolvimento de software, desenvolvimento de software com IA, agentes de código de IA, agentes de IA para empresas, agente de QA, testes automatizados, entrega contínua, Ring Promoter, métricas DORA, equipa de desenvolvimento externalizada, Claude Code"
+  },
+  "header": {
+    "eyebrow": "Desenvolvimento de software acelerado por IA",
+    "title": "Uma equipa de software que continua a entregar enquanto dorme",
+    "subtitle": "Os engenheiros sénior lideram. Agentes de código de IA trabalham ao seu lado, em paralelo, 24 horas por dia. Um agente de QA testa cada alteração e nada chega aos seus utilizadores até passar.",
+    "meta": [
+      "Medido nos nossos próprios repositórios",
+      "Lançamentos controlados pela QA",
+      "O código é seu"
+    ],
+    "cta": [
+      {
+        "label": "Agendar uma chamada",
+        "link": "/start-a-project"
+      },
+      {
+        "label": "Ver os números",
+        "link": "#numbers"
+      }
+    ]
+  },
+  "stats": {
+    "title": "Os nossos últimos 90 dias, medidos",
+    "intro": "Retirados diretamente do GitHub, em todos os repositórios em que trabalhámos. São os números com que gerimos os nossos próprios produtos.",
+    "items": [
+      {
+        "key": "median",
+        "label": "Tempo mediano entre o pull request e o merge"
+      },
+      {
+        "key": "within24h",
+        "label": "Pull requests com merge em menos de 24 horas"
+      },
+      {
+        "key": "aiShare",
+        "label": "Commits coescritos por agentes de código com IA"
+      },
+      {
+        "key": "offHours",
+        "label": "Commits entre as 20h e as 7h UTC"
+      },
+      {
+        "key": "stopped",
+        "label": "Builds falhados travados antes de chegarem a qualquer ambiente"
+      }
+    ]
+  },
+  "team": {
+    "title": "Como a equipa é constituída",
+    "intro": "Tem o discernimento de um engenheiro sénior e a resistência de uma equipa que nunca se desliga.",
+    "items": [
+      {
+        "icon": "users",
+        "title": "Os engenheiros sénior lideram",
+        "description": "Um engenheiro principal designado é responsável pelo seu projeto: a arquitetura, o plano, a revisão de cada alteração e a conversa consigo. Os agentes escrevem o código; as pessoas tomam as decisões."
+      },
+      {
+        "icon": "robot",
+        "title": "Agentes de código em paralelo",
+        "description": "Vários agentes de código de IA trabalham em tarefas separadas ao mesmo tempo, cada um no seu próprio branch. O trabalho colocado em fila à noite é um pull request revisto de manhã."
+      },
+      {
+        "icon": "shield-alt",
+        "title": "Um agente de QA em cada alteração",
+        "description": "Um agente de QA dedicado escreve e executa os testes, verifica a alteração face aos requisitos e reporta o que encontrou. As falhas voltam diretamente ao agente de código para serem corrigidas."
+      },
+      {
+        "icon": "code-branch",
+        "title": "Lançamentos controlados pelo Ring Promoter",
+        "description": "Cada build passa pelos anéis de desenvolvimento, teste, aceitação e produção. O Ring Promoter recusa uma promoção até a QA ser aprovada e verifica que cada anel está saudável antes do seguinte."
+      }
+    ]
+  },
+  "pipeline": {
+    "title": "Da tarefa à produção, com um controlo em cada passo",
+    "intro": "Uma alteração só avança quando o passo anterior foi aprovado. Tudo o que falha volta aos agentes com o motivo, e o ciclo repete-se até estar certo.",
+    "steps": [
+      {
+        "title": "Planear",
+        "who": "Engenheiro principal",
+        "text": "Divide o trabalho em tarefas pequenas e testáveis com critérios de aceitação claros."
+      },
+      {
+        "title": "Construção",
+        "who": "Agentes de código, em paralelo",
+        "text": "Cada agente pega numa tarefa no seu próprio branch e abre um pull request."
+      },
+      {
+        "title": "Teste",
+        "who": "Agente de QA",
+        "text": "Escreve e executa testes unitários, de integração e ponta a ponta, e verifica os requisitos."
+      },
+      {
+        "title": "Verificar",
+        "who": "Pipeline de CI",
+        "text": "Build, lint, análise de segurança e o conjunto completo de testes em cada pull request."
+      },
+      {
+        "title": "Rever",
+        "who": "Engenheiro principal",
+        "text": "Uma pessoa revê a alteração, os testes e o relatório de QA antes do merge."
+      },
+      {
+        "title": "Lançar",
+        "who": "Ring Promoter",
+        "text": "Promove int → test → acc → prod, apenas quando a QA foi aprovada e cada anel está saudável."
+      }
+    ],
+    "loop": "Falhou? O motivo volta ao agente de código, que corrige e tenta de novo.",
+    "rings": [
+      "int",
+      "test",
+      "acc",
+      "prod"
+    ],
+    "ringsLabel": "Anéis do Ring Promoter",
+    "gateLabel": "QA aprovada"
+  },
+  "charts": {
+    "title": "Os números por trás",
+    "intro": "Gráficos interativos com os nossos próprios dados de entrega. Passe o cursor ou toque numa barra para ver os valores, ou abra a tabela por baixo de cada gráfico.",
+    "aiLabel": "Agentes de código de IA",
+    "peopleLabel": "Pessoas",
+    "tableLabel": "Mostrar os dados em tabela",
+    "totalLabel": "Total",
+    "hours": {
+      "title": "O trabalho acontece 24 horas por dia",
+      "caption": "Commits por hora do dia (UTC, que é a hora do Reino Unido no inverno), divididos por autor. Os agentes continuam a trabalhar depois de a equipa se desligar.",
+      "xLabel": "Hora do dia",
+      "column": "Hora"
+    },
+    "weekly": {
+      "title": "A produção cresce à medida que os agentes assumem mais",
+      "caption": "Commits por semana. A quota dos agentes de IA passou de cerca de quatro em cada dez para mais de seis em cada dez.",
+      "column": "Semana com início a"
+    },
+    "lead": {
+      "title": "A maioria das alterações tem merge em minutos, não em dias",
+      "caption": "Pull requests por tempo entre a abertura e o merge.",
+      "series": "Pull requests",
+      "column": "Tempo até ao merge",
+      "buckets": [
+        "Menos de 10 minutos",
+        "10 a 60 minutos",
+        "1 a 8 horas",
+        "8 a 24 horas",
+        "Mais de um dia"
+      ]
+    },
+    "ci": {
+      "title": "O controlo apanha o que deve",
+      "caption": "Todas as execuções de CI do período. As execuções falhadas nunca chegaram a um ambiente: a alteração voltou para ser corrigida.",
+      "series": "Execuções de CI",
+      "column": "Resultado",
+      "labels": {
+        "passed": "Aprovadas",
+        "failed": "Falhadas e paradas",
+        "cancelled": "Canceladas (substituídas)"
+      }
+    },
+    "sourceNote": "Fonte: API do GitHub nos {repos} repositórios em que trabalhámos, de {start} a {end}. Um commit conta como coescrito por IA quando inclui um trailer Co-Authored-By do Claude. Os {capped} repositórios mais ativos atingiram os limites de paginação da API, pelo que os seus números são mínimos."
+  },
+  "benchmark": {
+    "title": "Como se compara com a referência do setor",
+    "intro": "O estudo State of DevOps da DORA é a medida de entrega de software mais utilizada. As suas equipas de elite entregam a pedido e levam uma alteração à produção em menos de um dia.",
+    "columns": [
+      {
+        "key": "measure",
+        "label": "Medição"
+      },
+      {
+        "key": "elite",
+        "label": "Equipas de elite da DORA"
+      },
+      {
+        "key": "us",
+        "label": "TenthMatrix (medido)"
+      }
+    ],
+    "rows": [
+      {
+        "measure": "Lead time de uma alteração",
+        "elite": "Menos de um dia",
+        "us": "{median} de mediana entre o pull request e o merge; {within24h} com merge em menos de um dia"
+      },
+      {
+        "measure": "Com que frequência entregamos",
+        "elite": "A pedido, muitas vezes por dia",
+        "us": "Cerca de {perWeek} merges por semana, cada um compilado, testado e pronto para o anel int"
+      },
+      {
+        "measure": "Feedback do build",
+        "elite": "Rápido e automatizado",
+        "us": "{ciMedian} de mediana por execução de CI"
+      },
+      {
+        "measure": "Horas cobertas",
+        "elite": "Horário de expediente",
+        "us": "24 horas por dia: {offHours} dos commits entre as 20h e as 7h UTC"
+      }
+    ],
+    "caption": "O nosso lead time é medido desde a abertura do pull request até ao merge. A DORA mede desde o commit até à produção, o que inclui também a promoção pelos anéis."
+  },
+  "benefits": {
+    "title": "O que significa para o seu negócio",
+    "items": [
+      {
+        "icon": "bolt",
+        "title": "Funcionalidades em dias, não em trimestres",
+        "description": "Agentes em paralelo e um ciclo de revisão curto transformam rapidamente um backlog em trabalho entregue."
+      },
+      {
+        "icon": "shield-alt",
+        "title": "Qualidade que se vê",
+        "description": "Cada alteração chega com os seus testes e um relatório de QA. Pode ler exatamente o que foi verificado."
+      },
+      {
+        "icon": "dollar-sign",
+        "title": "Qualidade sénior a um custo menor",
+        "description": "Paga tempo de engenharia sénior, e os agentes multiplicam-no."
+      },
+      {
+        "icon": "lock",
+        "title": "Tudo é seu",
+        "description": "O código, os testes, os pipelines e os dados ficam nos seus repositórios e na sua cloud desde o primeiro dia."
+      }
+    ]
+  },
+  "faq": {
+    "title": "Perguntas que os compradores fazem",
+    "items": [
+      {
+        "question": "O código escrito por agentes de IA é seguro de executar?",
+        "answer": "Cada alteração é testada pelo agente de QA, verificada pela CI e revista por um engenheiro sénior antes do merge. Depois tem de passar cada anel do Ring Promoter antes de chegar à produção. A IA escreve o primeiro rascunho; nunca salta as verificações."
+      },
+      {
+        "question": "Quem é responsável pelo trabalho?",
+        "answer": "Um engenheiro principal designado. Planeia o trabalho, revê cada alteração e responde perante si. Os agentes são ferramentas que a equipa usa, não um substituto para ela."
+      },
+      {
+        "question": "Os agentes trabalham mesmo durante a noite?",
+        "answer": "Sim. As tarefas colocadas em fila ao fim do dia correm durante a noite como sessões de agente em segundo plano, e os resultados ficam à espera de manhã como pull requests para revisão. Os nossos dados de commits acima mostram a distribuição ao longo do dia."
+      },
+      {
+        "question": "O que verifica realmente o agente de QA?",
+        "answer": "Escreve testes para a alteração, executa os conjuntos unitários, de integração e ponta a ponta, compara o resultado com os critérios de aceitação e reporta tudo o que não conseguiu confirmar. Uma falha devolve a alteração para ser corrigida."
+      },
+      {
+        "question": "Podemos usar o nosso próprio pipeline em vez do Ring Promoter?",
+        "answer": "Sim. Podemos controlar os lançamentos no seu CI/CD atual, ou configurar o Ring Promoter para si, para que cada ambiente só seja promovido quando a QA for aprovada."
+      },
+      {
+        "question": "De quem são o código e os dados?",
+        "answer": "Seus. Tudo é construído nos seus repositórios e implementado na sua cloud, e nunca o usamos para treinar modelos."
+      }
+    ]
+  },
+  "cta": {
+    "title": "Envie-nos a tarefa que está parada no seu backlog",
+    "description": "Respondemos no prazo de um dia útil com a forma como a faríamos, quanto tempo demoraria e quanto custaria.",
+    "button": "Agendar uma chamada",
+    "link": "/start-a-project",
+    "secondary": {
+      "label": "Como trabalhamos",
+      "link": "/how-we-work"
+    }
+  },
+  "home": {
+    "eyebrow": "Entrega medida",
+    "title": "Uma equipa de software com agentes de IA que entregam 24 horas por dia",
+    "lede": "Engenheiros sénior lideram, agentes de código constroem em paralelo, um agente de QA testa cada alteração e o Ring Promoter só lança o que passou.",
+    "link": "See the numbers"
+  }
+}

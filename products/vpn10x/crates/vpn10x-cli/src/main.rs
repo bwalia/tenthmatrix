@@ -76,8 +76,11 @@ enum Commands {
         #[arg(long)]
         json: bool,
     },
-    /// Sign out and forget the session.
-    Logout,
+    /// Disconnect, sign out and forget the session.
+    Logout {
+        #[command(flatten)]
+        privilege: Privilege,
+    },
     /// Show sign-in, posture, and tunnel state.
     Status {
         /// Emit the status as JSON, for another program to read.
@@ -126,9 +129,52 @@ enum Commands {
         #[command(subcommand)]
         command: DnsCommand,
     },
+    /// Manage people's access by asking for it. Administrators only.
+    Assistant {
+        #[command(subcommand)]
+        command: AssistantCommand,
+    },
     Devices,
     Policy,
     Diagnostics,
+    /// Look after the current connection. Started by `connect`.
+    #[cfg(unix)]
+    #[command(hide = true)]
+    Keep,
+    /// Run the tunnel for user UID. Started as root by `connect`.
+    #[cfg(unix)]
+    #[command(hide = true)]
+    TunnelHelper {
+        uid: u32,
+        #[arg(long)]
+        serve: bool,
+    },
+}
+
+#[derive(Debug, Subcommand)]
+enum AssistantCommand {
+    /// Say whether you can use the assistant here, as JSON.
+    Status,
+    /// Ask for something. Changes are shown to you first and made only if you
+    /// say yes.
+    Ask {
+        /// What to ask. Read from stdin when left out.
+        message: Option<String>,
+        /// Continue an earlier conversation.
+        #[arg(long)]
+        conversation: Option<uuid::Uuid>,
+        /// Print the reply as JSON and leave its proposals undecided.
+        #[arg(long)]
+        json: bool,
+    },
+    /// Make a proposed change.
+    Confirm {
+        id: uuid::Uuid,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Turn a proposed change down.
+    Reject { id: uuid::Uuid },
 }
 
 #[derive(Debug, Subcommand)]
@@ -255,6 +301,16 @@ async fn main() -> anyhow::Result<()> {
         }
     }
 
+    // As root, on someone else's behalf: it must not touch their state either.
+    #[cfg(unix)]
+    if let Commands::TunnelHelper { uid, serve } = &cli.command {
+        return if *serve {
+            vpn10x_agent::helper::serve(*uid).await
+        } else {
+            vpn10x_agent::helper::start(*uid).await
+        };
+    }
+
     let mut state = AgentState::load()?;
     if let Some(url) = cli.control_url {
         state.set_control_url(&url)?;
@@ -292,7 +348,9 @@ async fn main() -> anyhow::Result<()> {
                         println!("{}", serde_json::to_string(&step)?);
                         false
                     }
-                    Some(vpn10x_agent::opsapi::Step::CodeRequired { challenge, email }) if !stdin => {
+                    Some(vpn10x_agent::opsapi::Step::CodeRequired { challenge, email })
+                        if !stdin =>
+                    {
                         eprintln!("A sign-in code was sent to {email}.");
                         let code = prompt_line("Code: ")?;
                         client
@@ -368,8 +426,11 @@ async fn main() -> anyhow::Result<()> {
                 state.device_name.as_deref().unwrap_or("?")
             );
         }
-        Commands::Logout => {
-            client.logout(&mut state)?;
+        Commands::Logout { privilege } => {
+            #[cfg(unix)]
+            let _lock = vpn10x_agent::keeper::lock()?;
+            state = AgentState::load()?;
+            client.logout(&mut state, privilege.escalation()).await?;
             println!("Signed out");
         }
         Commands::Status { json } => print_status(&state, json)?,
@@ -400,10 +461,19 @@ async fn main() -> anyhow::Result<()> {
                 println!("Session created; tunnel not started (--no-tunnel).");
                 resp
             } else {
-                let (resp, tunnel) = client
+                #[cfg(unix)]
+                let resp = vpn10x_agent::keeper::connect(
+                    &client,
+                    &mut state,
+                    network.as_deref(),
+                    privilege.escalation(),
+                )
+                .await?;
+                #[cfg(not(unix))]
+                let (resp, _) = client
                     .connect_and_bring_up(&mut state, network.as_deref(), privilege.escalation())
                     .await?;
-                println!("Connected on {}", tunnel.interface());
+                println!("Connected on {}", vpn10x_agent::tunnel::state().interface());
                 resp
             };
             println!("Assigned IP: {}", resp.session.assigned_ip);
@@ -421,6 +491,9 @@ async fn main() -> anyhow::Result<()> {
             no_tunnel,
             privilege,
         } => {
+            #[cfg(unix)]
+            let _lock = vpn10x_agent::keeper::lock()?;
+            state = AgentState::load()?;
             if state.mode() == Mode::Direct {
                 profile::disconnect(privilege.escalation()).await?;
                 println!("Disconnected");
@@ -453,8 +526,13 @@ async fn main() -> anyhow::Result<()> {
             }
             println!("{}", state.control_url);
         }
+        Commands::Assistant { command } => assistant_command(&client, &state, command).await?,
         Commands::Profile { command } => profile_command(&mut state, command)?,
         Commands::Dns { command } => dns_command(command).await?,
+        #[cfg(unix)]
+        Commands::Keep => vpn10x_agent::keeper::keep(&client).await?,
+        #[cfg(unix)]
+        Commands::TunnelHelper { .. } => unreachable!("handled before state is loaded"),
         Commands::Devices => {
             println!(
                 "{}  {}  {}",
@@ -587,6 +665,9 @@ fn print_status(state: &AgentState, json: bool) -> anyhow::Result<()> {
             println!("Identity:   {}", status.identity);
         }
     }
+    if let Some(notice) = &status.notice {
+        println!("Notice:     {notice}");
+    }
     println!("Posture:    {}", status.posture);
     for signal in &status.posture_signals {
         let mark = match signal.result {
@@ -631,6 +712,67 @@ fn print_status(state: &AgentState, json: bool) -> anyhow::Result<()> {
         status.interface.as_deref().unwrap_or("(down)")
     );
     Ok(())
+}
+
+async fn assistant_command(
+    client: &ControlClient,
+    state: &AgentState,
+    command: AssistantCommand,
+) -> anyhow::Result<()> {
+    match command {
+        AssistantCommand::Status => {
+            let available = client.assistant_available(state).await;
+            println!("{}", serde_json::json!({ "available": available }));
+        }
+        AssistantCommand::Ask {
+            message,
+            conversation,
+            json,
+        } => {
+            let message = match message {
+                Some(m) => m,
+                None => std::io::read_to_string(std::io::stdin())?,
+            };
+            let reply = client.assistant_ask(state, conversation, &message).await?;
+            if json {
+                println!("{}", serde_json::to_string(&reply)?);
+                return Ok(());
+            }
+            println!("{}", reply.text);
+            for proposal in &reply.proposals {
+                println!("\n{}", proposal.summary);
+                for email in proposal.change["emails"].as_array().into_iter().flatten() {
+                    println!("  {}", email.as_str().unwrap_or_default());
+                }
+                if prompt_line("Do this? [y/N] ")?.eq_ignore_ascii_case("y") {
+                    print_outcome(&client.assistant_confirm(state, proposal.id).await?);
+                } else {
+                    client.assistant_reject(state, proposal.id).await?;
+                    println!("Not done.");
+                }
+            }
+            println!(
+                "\nTo continue: vpn10x assistant ask --conversation {}",
+                reply.conversation_id
+            );
+        }
+        AssistantCommand::Confirm { id, json } => {
+            let done = client.assistant_confirm(state, id).await?;
+            if json {
+                println!("{}", serde_json::to_string(&done)?);
+            } else {
+                print_outcome(&done);
+            }
+        }
+        AssistantCommand::Reject { id } => client.assistant_reject(state, id).await?,
+    }
+    Ok(())
+}
+
+fn print_outcome(done: &vpn10x_agent::assistant::Proposal) {
+    for o in done.result.iter().flatten() {
+        println!("{}: {}", o.subject, o.message);
+    }
 }
 
 fn profile_command(state: &mut AgentState, command: ProfileCommand) -> anyhow::Result<()> {
@@ -875,7 +1017,8 @@ fn sync_resolvers(port: u16, dir: &std::path::Path, domains: &[String]) -> anyho
     }
     // mDNSResponder caches negative answers too; without a flush a name that
     // failed a minute ago keeps failing after it is routed.
-    if cfg!(target_os = "macos") && dir == std::path::Path::new(vpn10x_dns::resolver::RESOLVER_DIR) {
+    if cfg!(target_os = "macos") && dir == std::path::Path::new(vpn10x_dns::resolver::RESOLVER_DIR)
+    {
         let _ = std::process::Command::new("/usr/bin/dscacheutil")
             .arg("-flushcache")
             .status();

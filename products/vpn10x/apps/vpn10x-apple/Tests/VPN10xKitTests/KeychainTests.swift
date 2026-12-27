@@ -39,10 +39,26 @@ import Testing
 
     @Test func aKeypairIsGeneratedOnceAndThenReused() throws {
         let store = keychain(accessGroup: nil)
-        let first = try store.wireguardKeypair()
-        let second = try store.wireguardKeypair()
+        let first = try store.wireguardKeypair(owner: "asha@example.com")
+        let second = try store.wireguardKeypair(owner: "Asha@Example.com")
         #expect(first.privateKey == second.privateKey)
         #expect(first.publicKey == second.publicKey)
-        store.remove(.wireguardPrivateKey)
+    }
+
+    /// The control plane refuses a key registered to somebody else.
+    @Test func twoPeopleOnOneDeviceHaveDifferentKeys() throws {
+        let store = keychain(accessGroup: nil)
+        let asha = try store.wireguardKeypair(owner: "asha@example.com")
+        let ben = try store.wireguardKeypair(owner: "ben@example.com")
+        #expect(asha.publicKey != ben.publicKey)
+    }
+
+    @Test func theKeyFromAnEarlierVersionIsKeptByOnePerson() throws {
+        let store = keychain(accessGroup: nil)
+        let earlier = WireGuardKeypair()
+        try store.set(earlier.privateKey, for: .wireguardPrivateKey)
+        #expect(try store.wireguardKeypair(owner: "asha@example.com").publicKey == earlier.publicKey)
+        #expect(try store.wireguardKeypair(owner: "ben@example.com").publicKey != earlier.publicKey)
+        #expect(store.get(.wireguardPrivateKey) == nil)
     }
 }

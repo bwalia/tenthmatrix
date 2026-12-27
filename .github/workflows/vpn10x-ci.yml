@@ -1,12 +1,29 @@
-name: ci
+# VPN10x: tests, lints and supply-chain checks.
+#
+# GitHub reads workflows only from the repository root, so the product's own
+# copy stopped running when it moved into this monorepo. This replaces it.
+name: vpn10x-ci
 
 on:
   push:
     branches: [main]
+    paths: ["products/vpn10x/**", ".github/workflows/vpn10x-ci.yml"]
   pull_request:
+    paths: ["products/vpn10x/**", ".github/workflows/vpn10x-ci.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vpn10x-ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   CARGO_TERM_COLOR: always
+
+defaults:
+  run:
+    working-directory: products/vpn10x
 
 jobs:
   # The desktop window's decisions live in view.js and are tested without a
@@ -16,17 +33,20 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: apps/vpn10x-desktop
+        working-directory: products/vpn10x/apps/vpn10x-desktop
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: apps/vpn10x-desktop/package-lock.json
+          cache-dependency-path: products/vpn10x/apps/vpn10x-desktop/package-lock.json
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - name: dashboard view logic
+        working-directory: products/vpn10x
+        run: node --test crates/vpn10x-control/dashboard/view.test.js
 
   rust:
     runs-on: ubuntu-latest
@@ -58,6 +78,8 @@ jobs:
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: products/vpn10x
       - name: fmt
         run: cargo fmt --all -- --check
       - name: clippy
@@ -66,6 +88,10 @@ jobs:
         run: cargo test --workspace
       - name: build
         run: cargo build --workspace --release
+      # Ten thousand people connecting, against real PostgreSQL. In a release
+      # build, because that is what is deployed.
+      - name: scale
+        run: cargo test --release -p vpn10x-control --test scale -- --ignored --nocapture
 
   # Supply-chain checks are a gate, not a note. `continue-on-error` here meant a
   # known-vulnerable dependency could be merged without anyone noticing.
@@ -75,6 +101,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: products/vpn10x
       - name: install cargo-audit
         run: cargo install cargo-audit --locked
       # Exceptions live in .cargo/audit.toml, each with the evidence that the
@@ -88,6 +116,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: products/vpn10x
       - name: install cargo-deny
         run: cargo install cargo-deny --locked
       - name: licences, bans and advisories
@@ -99,6 +129,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: products/vpn10x
       - name: install cargo-cyclonedx
         run: cargo install cargo-cyclonedx --locked
       - name: generate SBOM
@@ -106,5 +138,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: sbom
-          path: "**/*.cdx.json"
+          path: "products/vpn10x/**/*.cdx.json"
           if-no-files-found: error

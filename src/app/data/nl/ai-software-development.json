@@ -1,0 +1,279 @@
+{
+  "meta": {
+    "title": "AI-versnelde softwareontwikkeling: codeeragents, QA-agent, gecontroleerde releases | TenthMatrix",
+    "description": "Senior engineers met AI-codeeragents die de klok rond parallel werken, een QA-agent die elke wijziging test, en releases die pas naar productie gaan als QA is geslaagd. Gemeten opleverdata, geen beloften.",
+    "keywords": "softwareontwikkeling, AI-softwareontwikkeling, AI-codeeragents, AI-agents voor bedrijven, QA-agent, geautomatiseerd testen, continuous delivery, Ring Promoter, DORA-metrics, uitbesteed ontwikkelteam, Claude Code"
+  },
+  "header": {
+    "eyebrow": "AI-versnelde softwareontwikkeling",
+    "title": "Een softwareteam dat blijft opleveren terwijl u slaapt",
+    "subtitle": "Senior engineers geven leiding. AI-codeeragents werken parallel naast hen, de klok rond. Een QA-agent test elke wijziging en niets bereikt uw gebruikers voordat die test is geslaagd.",
+    "meta": [
+      "Gemeten op onze eigen repositories",
+      "Releases afhankelijk van QA",
+      "De code is van u"
+    ],
+    "cta": [
+      {
+        "label": "Plan een gesprek",
+        "link": "/start-a-project"
+      },
+      {
+        "label": "Bekijk de cijfers",
+        "link": "#numbers"
+      }
+    ]
+  },
+  "stats": {
+    "title": "Onze laatste 90 dagen, gemeten",
+    "intro": "Rechtstreeks uit GitHub, over elke repository waarin we werkten. Op deze cijfers draaien we onze eigen producten.",
+    "items": [
+      {
+        "key": "median",
+        "label": "Mediane tijd van pull request tot merge"
+      },
+      {
+        "key": "within24h",
+        "label": "Pull requests samengevoegd binnen 24 uur"
+      },
+      {
+        "key": "aiShare",
+        "label": "Commits mede geschreven door AI-codeeragents"
+      },
+      {
+        "key": "offHours",
+        "label": "Commits tussen 20.00 en 7.00 uur UTC"
+      },
+      {
+        "key": "stopped",
+        "label": "Mislukte builds tegengehouden vóór elke omgeving"
+      }
+    ]
+  },
+  "team": {
+    "title": "Hoe het team is opgebouwd",
+    "intro": "U krijgt het oordeel van een senior engineer en het uithoudingsvermogen van een team dat nooit uitlogt.",
+    "items": [
+      {
+        "icon": "users",
+        "title": "Senior engineers geven leiding",
+        "description": "Een vaste lead engineer is eigenaar van uw project: de architectuur, het plan, de review van elke wijziging en het gesprek met u. Agents doen het typwerk; mensen nemen de beslissingen."
+      },
+      {
+        "icon": "robot",
+        "title": "Codeeragents in parallel",
+        "description": "Meerdere AI-codeeragents werken tegelijk aan afzonderlijke taken, elk in een eigen branch. Werk dat 's avonds in de wachtrij staat, is 's ochtends een gereviewde pull request."
+      },
+      {
+        "icon": "shield-alt",
+        "title": "Een QA-agent op elke wijziging",
+        "description": "Een toegewijde QA-agent schrijft en draait de tests, toetst de wijziging aan de opdracht en rapporteert wat hij vond. Fouten gaan direct terug naar de codeeragent om op te lossen."
+      },
+      {
+        "icon": "code-branch",
+        "title": "Releases bewaakt door Ring Promoter",
+        "description": "Elke build doorloopt de development-, test-, acceptatie- en productierings. Ring Promoter weigert een promotie totdat QA is geslaagd en controleert of elke ring healthy is voor de volgende."
+      }
+    ]
+  },
+  "pipeline": {
+    "title": "Van taak tot productie, met een controlepunt bij elke stap",
+    "intro": "Een wijziging gaat pas verder als de vorige stap is geslaagd. Wat faalt, gaat met de reden terug naar de agents, en de cyclus herhaalt zich tot het klopt.",
+    "steps": [
+      {
+        "title": "Plannen",
+        "who": "Lead engineer",
+        "text": "Deelt het werk op in kleine, testbare taken met duidelijke acceptatiecriteria."
+      },
+      {
+        "title": "Bouwen",
+        "who": "Codeeragents, in parallel",
+        "text": "Elke agent pakt een taak op in een eigen branch en opent een pull request."
+      },
+      {
+        "title": "Test",
+        "who": "QA-agent",
+        "text": "Schrijft en draait unit-, integratie- en end-to-endtests, en toetst aan de opdracht."
+      },
+      {
+        "title": "Verifiëren",
+        "who": "CI-pipeline",
+        "text": "Build, lint, securityscan en de volledige testsuite bij elke pull request."
+      },
+      {
+        "title": "Review",
+        "who": "Lead engineer",
+        "text": "Een mens leest de wijziging, de tests en het QA-rapport voordat er wordt samengevoegd."
+      },
+      {
+        "title": "Release",
+        "who": "Ring Promoter",
+        "text": "Promoveert int → test → acc → prod, alleen als QA is geslaagd en elke ring healthy is."
+      }
+    ],
+    "loop": "Mislukt? De reden gaat terug naar de codeeragent, die het oplost en het opnieuw probeert.",
+    "rings": [
+      "int",
+      "test",
+      "acc",
+      "prod"
+    ],
+    "ringsLabel": "Ring Promoter-rings",
+    "gateLabel": "QA geslaagd"
+  },
+  "charts": {
+    "title": "De cijfers erachter",
+    "intro": "Interactieve grafieken van onze eigen opleverdata. Beweeg over of tik op een balk voor de cijfers, of open de tabel onder elke grafiek.",
+    "aiLabel": "AI-codeeragents",
+    "peopleLabel": "Mensen",
+    "tableLabel": "Toon de data als tabel",
+    "totalLabel": "Totaal",
+    "hours": {
+      "title": "Er wordt de klok rond gewerkt",
+      "caption": "Commits per uur van de dag (UTC, in de winter gelijk aan Britse tijd), verdeeld naar wie ze schreef. Agents gaan door nadat het team uitlogt.",
+      "xLabel": "Uur van de dag",
+      "column": "Uur"
+    },
+    "weekly": {
+      "title": "De output groeit naarmate agents meer oppakken",
+      "caption": "Commits per week. Het aandeel van de AI-agents is gegroeid van ongeveer vier op de tien naar meer dan zes op de tien.",
+      "column": "Week vanaf"
+    },
+    "lead": {
+      "title": "De meeste wijzigingen worden binnen minuten samengevoegd, niet dagen",
+      "caption": "Pull requests naar tijd van openen tot samenvoegen.",
+      "series": "Pull requests",
+      "column": "Tijd tot samenvoegen",
+      "buckets": [
+        "Minder dan 10 minuten",
+        "10 tot 60 minuten",
+        "1 tot 8 uur",
+        "8 tot 24 uur",
+        "Meer dan een dag"
+      ]
+    },
+    "ci": {
+      "title": "Het controlepunt vangt wat het moet vangen",
+      "caption": "Elke CI-run in de periode. Mislukte runs bereikten nooit een omgeving: de wijziging ging terug om te worden opgelost.",
+      "series": "CI-runs",
+      "column": "Resultaat",
+      "labels": {
+        "passed": "Geslaagd",
+        "failed": "Mislukt en gestopt",
+        "cancelled": "Geannuleerd (vervangen)"
+      }
+    },
+    "sourceNote": "Bron: GitHub API over de {repos} repositories waaraan we werkten, {start} tot {end}. Een commit telt als mede door AI geschreven als hij een Claude Co-Authored-By-trailer bevat. De {capped} drukste repositories bereikten de paginalimieten van de API, dus hun aantallen zijn ondergrenzen."
+  },
+  "benchmark": {
+    "title": "Hoe het zich verhoudt tot de benchmark in de branche",
+    "intro": "Het State of DevOps-onderzoek van DORA is de meest gebruikte maatstaf voor softwarelevering. De elite performers leveren op aanvraag op en brengen een wijziging binnen een dag naar productie.",
+    "columns": [
+      {
+        "key": "measure",
+        "label": "Meten"
+      },
+      {
+        "key": "elite",
+        "label": "DORA elite performers"
+      },
+      {
+        "key": "us",
+        "label": "TenthMatrix (gemeten)"
+      }
+    ],
+    "rows": [
+      {
+        "measure": "Doorlooptijd van een wijziging",
+        "elite": "Minder dan één dag",
+        "us": "{median} mediaan van pull request tot samenvoegen; {within24h} binnen een dag samengevoegd"
+      },
+      {
+        "measure": "Hoe vaak we opleveren",
+        "elite": "Op aanvraag, vele keren per dag",
+        "us": "Ongeveer {perWeek} merges per week, elk gebouwd, getest en klaar voor de int-ring"
+      },
+      {
+        "measure": "Build-feedback",
+        "elite": "Snel, geautomatiseerd",
+        "us": "{ciMedian} mediane CI-run"
+      },
+      {
+        "measure": "Gedekte uren",
+        "elite": "Kantooruren",
+        "us": "De klok rond: {offHours} van de commits tussen 20.00 en 07.00 uur UTC"
+      }
+    ],
+    "caption": "Onze doorlooptijd meten we van het openen van een pull request tot het samenvoegen. DORA meet van commit tot productie, inclusief de promotie door de rings."
+  },
+  "benefits": {
+    "title": "Wat het betekent voor uw bedrijf",
+    "items": [
+      {
+        "icon": "bolt",
+        "title": "Features in dagen, niet kwartalen",
+        "description": "Parallelle agents en een korte reviewcyclus veranderen een backlog snel in opgeleverd werk."
+      },
+      {
+        "icon": "shield-alt",
+        "title": "Kwaliteit die u kunt zien",
+        "description": "Elke wijziging komt met de bijbehorende tests en een QA-rapport. U kunt precies lezen wat er is gecontroleerd."
+      },
+      {
+        "icon": "dollar-sign",
+        "title": "Seniorkwaliteit tegen lagere kosten",
+        "description": "U betaalt voor de tijd van senior engineers, en de agents vermenigvuldigen die."
+      },
+      {
+        "icon": "lock",
+        "title": "Alles is van u",
+        "description": "Code, tests, pipelines en data staan vanaf dag één in uw repositories en uw cloud."
+      }
+    ]
+  },
+  "faq": {
+    "title": "Vragen die kopers stellen",
+    "items": [
+      {
+        "question": "Is code die door AI-agents is geschreven veilig om te draaien?",
+        "answer": "Elke wijziging wordt getest door de QA-agent, geverifieerd door CI en gereviewd door een senior engineer voordat die wordt samengevoegd. Daarna moet ze elke Ring Promoter-ring doorstaan voordat ze productie bereikt. AI schrijft de eerste versie; de controles slaat het nooit over."
+      },
+      {
+        "question": "Wie is verantwoordelijk voor het werk?",
+        "answer": "Een vaste lead engineer. Die plant het werk, reviewt elke wijziging en legt verantwoording af aan u. De agents zijn gereedschap van het team, geen vervanging ervan."
+      },
+      {
+        "question": "Werken agents echt 's nachts?",
+        "answer": "Ja. Taken die aan het eind van de dag in de wachtrij worden gezet, draaien 's nachts als agentsessies op de achtergrond, en 's ochtends staan de resultaten klaar als pull requests voor review. Onze commitdata hierboven laten de spreiding over de dag zien."
+      },
+      {
+        "question": "Wat controleert de QA-agent eigenlijk?",
+        "answer": "Hij schrijft tests voor de wijziging, draait de unit-, integratie- en end-to-endsuites, vergelijkt het resultaat met de acceptatiecriteria en meldt alles wat hij niet kon bevestigen. Een fout stuurt de wijziging terug om te worden opgelost."
+      },
+      {
+        "question": "Kunnen we onze eigen pipeline gebruiken in plaats van Ring Promoter?",
+        "answer": "Ja. We kunnen releases laten afhangen van QA in uw bestaande CI/CD, of Ring Promoter voor u opzetten zodat elke omgeving pas wordt gepromoveerd als QA is geslaagd."
+      },
+      {
+        "question": "Van wie zijn de code en de data?",
+        "answer": "Van u. Alles wordt gebouwd in uw repositories en uitgerold naar uw cloud, en we gebruiken het nooit om modellen te trainen."
+      }
+    ]
+  },
+  "cta": {
+    "title": "Stuur ons de taak die al te lang in uw backlog vastzit",
+    "description": "We antwoorden binnen één werkdag met hoe we het zouden bouwen, hoe lang het zou duren en wat het zou kosten.",
+    "button": "Plan een gesprek",
+    "link": "/start-a-project",
+    "secondary": {
+      "label": "Hoe wij werken",
+      "link": "/how-we-work"
+    }
+  },
+  "home": {
+    "eyebrow": "Gemeten oplevering",
+    "title": "Een softwareteam met AI-agents die de klok rond opleveren",
+    "lede": "Senior engineers sturen, codeeragents bouwen parallel, een QA-agent test elke wijziging en Ring Promoter brengt alleen uit wat geslaagd is.",
+    "link": "See the numbers"
+  }
+}

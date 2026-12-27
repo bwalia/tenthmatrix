@@ -277,6 +277,12 @@ impl GitOpsService {
         .execute(&self.state.db)
         .await?;
 
+        // A narrower policy takes effect on live tunnels now, not when each
+        // session happens to expire.
+        let mut tx = self.state.db.begin().await?;
+        crate::services::sessions::end_unentitled(&mut tx, None).await?;
+        tx.commit().await?;
+
         Ok(PolicyVersion {
             id: row.0,
             policy_id: row.1,

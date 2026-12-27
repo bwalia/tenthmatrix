@@ -124,30 +124,8 @@ impl AuditService {
     /// trigger, so an event written by anything else — a migration, a console
     /// session — is chained the same way and stays verifiable.
     pub async fn record(&self, entry: AuditEntry) -> AppResult<()> {
-        sqlx::query(
-            r#"
-            INSERT INTO audit_events
-              (action, decision, actor_type, actor_id, user_id, device_id, resource,
-               policy_id, policy_version, git_commit, source_ip, request_id, details)
-            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
-            "#,
-        )
-        .bind(&entry.action)
-        .bind(&entry.decision)
-        .bind(entry.actor_type.as_str())
-        .bind(&entry.actor_id)
-        .bind(entry.user_id)
-        .bind(entry.device_id)
-        .bind(&entry.resource)
-        .bind(entry.policy_id)
-        .bind(entry.policy_version)
-        .bind(&entry.git_commit)
-        .bind(entry.source_ip.map(ipnetwork::IpNetwork::from))
-        .bind(&entry.request_id)
-        .bind(&entry.details)
-        .execute(&self.state.db)
-        .await?;
-        Ok(())
+        let mut conn = self.state.db.acquire().await?;
+        record_in(&mut conn, entry).await
     }
 
     pub async fn list(&self, limit: i64) -> AppResult<Vec<AuditEvent>> {
@@ -218,6 +196,38 @@ impl AuditService {
             problem,
         }))
     }
+}
+
+/// Append one event as part of the caller's transaction, so the change and the
+/// record of it are kept or lost together.
+///
+/// Call it last: the chain's lock is held from here to commit, and every other
+/// writer waits on it.
+pub async fn record_in(conn: &mut sqlx::PgConnection, entry: AuditEntry) -> AppResult<()> {
+    sqlx::query(
+        r#"
+        INSERT INTO audit_events
+          (action, decision, actor_type, actor_id, user_id, device_id, resource,
+           policy_id, policy_version, git_commit, source_ip, request_id, details)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+        "#,
+    )
+    .bind(&entry.action)
+    .bind(&entry.decision)
+    .bind(entry.actor_type.as_str())
+    .bind(&entry.actor_id)
+    .bind(entry.user_id)
+    .bind(entry.device_id)
+    .bind(&entry.resource)
+    .bind(entry.policy_id)
+    .bind(entry.policy_version)
+    .bind(&entry.git_commit)
+    .bind(entry.source_ip.map(ipnetwork::IpNetwork::from))
+    .bind(&entry.request_id)
+    .bind(&entry.details)
+    .execute(conn)
+    .await?;
+    Ok(())
 }
 
 /// Where the audit chain stops verifying.

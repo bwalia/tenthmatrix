@@ -1,0 +1,122 @@
+<article class="blog-content">
+
+<p class="lead">Anthropic has released <strong>Claude Opus 5.6</strong> and <strong>Claude Sonnet 5.6</strong>. Opus 5.6 is better than Opus 5.5 at complex coding and professional work. Sonnet 5.6 is better than Sonnet 5.5 at coding, agentic and professional tasks. <strong>Prices stay the same.</strong> Both are available now on the Claude Platform and on Amazon Web Services, Google Cloud and Microsoft Foundry. This post covers what each model is good at, the key benefits for a business, and the API changes to check before you switch.</p>
+
+<div style="background:#ecfdf5;border-left:4px solid #059669;border-radius:10px;padding:1rem 1.25rem;margin:1.5rem 0;">
+<strong>In brief.</strong>
+<ul style="margin:0.5rem 0 0;">
+<li><strong>Claude Opus 5.6</strong> (<code>claude-opus-5-6</code>) costs $4 per million input tokens and $20 per million output tokens, the same as Opus 5.5.</li>
+<li><strong>Claude Sonnet 5.6</strong> (<code>claude-sonnet-5-6</code>) costs $2 / $10 per million tokens, the same as Sonnet 5.5.</li>
+<li>Thinking is always on, both models default to <strong>Medium</strong> effort, and some requests that worked before now return an error. Check the list below before you change the model name.</li>
+<li>In Claude Code, <code>/claude-api migrate</code> updates model names, prompts and settings for you.</li>
+</ul>
+</div>
+
+<figure>
+ <img src="/img/claude-opus-sonnet-5-6/claude-opus-sonnet-5-6-cover.svg" alt="Two cards. Claude Opus 5.6, claude-opus-5-6, $4 in and $20 out per million tokens: complex engineering work, hours of work with little steering, reads charts, drawings and screens, builds designs and simulations. Claude Sonnet 5.6, claude-sonnet-5-6, $2 in and $10 out per million tokens: fits your project's conventions, checks its work and explains changes, tracks a day of messages, flags what needs attention." width="1200" height="630" loading="lazy" decoding="async">
+ <figcaption>Two new models, both at the same price as the 5.5 versions they replace.</figcaption>
+</figure>
+
+<h2>Claude Opus 5.6: for the hardest work</h2>
+
+<p><strong>Agentic coding.</strong> Opus 5.6 is a step up from Opus 5.5 on complex engineering work, from auditing a large codebase to tracing an outage back to its root cause. It can work for hours with little steering.</p>
+
+<p><strong>Vision and spatial understanding.</strong> It writes code to build physical designs, interactive simulations and short explainer videos. It also reads charts, technical drawings and screens.</p>
+
+<p><strong>Key benefits:</strong></p>
+<ul>
+<li><strong>Bigger jobs, less supervision.</strong> Long investigations such as a security review, a migration plan or an incident root cause can run as one task instead of a chain of prompts someone has to drive.</li>
+<li><strong>Better output at the same price.</strong> Moving from Opus 5.5 costs nothing extra per token.</li>
+<li><strong>Work from what people actually share.</strong> Dashboards, screenshots, diagrams and drawings become usable input, not just text.</li>
+</ul>
+
+<h2>Claude Sonnet 5.6: for everyday work</h2>
+
+<p><strong>Coding.</strong> Sonnet 5.6 follows your project's existing conventions. It checks its output before handing it back and explains each change, which makes the code easier to review and merge.</p>
+
+<p><strong>Personal assistants.</strong> Over a day of messages and meetings, it keeps track of context and flags what needs attention.</p>
+
+<p><strong>Key benefits:</strong></p>
+<ul>
+<li><strong>Less review time.</strong> Code that matches your style and comes with an explanation is quicker to approve.</li>
+<li><strong>Fewer dropped threads.</strong> An assistant that remembers the morning's conversation by the afternoon is one people actually rely on.</li>
+<li><strong>Half the price of Opus.</strong> At $2 / $10 per million tokens, it is the sensible default for high-volume work.</li>
+</ul>
+
+<h2>Which one should you use?</h2>
+
+<table>
+<thead><tr><th>Task</th><th>Model</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>Large codebase audits, root-cause analysis, long autonomous tasks</td><td>Opus 5.6</td><td>Strongest at complex engineering and works for hours</td></tr>
+<tr><td>Reading drawings, charts and screens; building simulations</td><td>Opus 5.6</td><td>Improved vision and spatial understanding</td></tr>
+<tr><td>Day-to-day coding, pull requests, refactors</td><td>Sonnet 5.6</td><td>Follows conventions, checks its work, lower cost</td></tr>
+<tr><td>Assistants, inbox and meeting follow-up, support</td><td>Sonnet 5.6</td><td>Keeps context over a day; good for high volume</td></tr>
+<tr><td>Routes that need fast mode today</td><td>Opus 5.5</td><td>Fast mode for Opus 5.6 is not out yet</td></tr>
+</tbody>
+</table>
+
+<h2>Before you switch: what to check</h2>
+
+<p>Changing the model name is not quite enough. Some requests that work on the 5.5 models return an error on 5.6.</p>
+
+<figure>
+ <img src="/img/claude-opus-sonnet-5-6/claude-5-6-before-you-switch.svg" alt="Checklist. Both models: preserved thinking, thinking always on, default effort Medium, thinking summaries arrive per block, structured outputs may return a new stop_reason, wider safeguards with an opt-in fallback, Opus 5.6 is a Covered Model. Opus 5.6 only: fast mode coming soon, remove the speed parameter. Upgrade with the Claude Code commands /claude-api migrate and /claude-api preserved-thinking-migration." width="1200" height="600" loading="lazy" decoding="async">
+ <figcaption>The API changes to check before switching, and the Claude Code commands that help.</figcaption>
+</figure>
+
+<h3>Both models</h3>
+<ul>
+<li><strong>Preserved thinking.</strong> On every API account, a request that changes the system prompt, the tools or earlier turns and also sends the thinking back returns an error. To find these in your code, run <code>/claude-api preserved-thinking-migration</code> in Claude Code.</li>
+<li><strong>Thinking is always on.</strong> Requests that set thinking to <code>disabled</code> or <code>between_tools</code> return an error. If you use Sonnet without thinking today, Anthropic recommends adaptive thinking at Low effort, with a higher <code>max_tokens</code> to leave room for the thinking. The migration guide covers ways to keep latency down.</li>
+<li><strong>Default effort is Medium.</strong> Sonnet 5.5 defaults to High, so set effort explicitly if you want to keep that level.</li>
+<li><strong>Thinking summaries</strong> arrive when each thinking block finishes instead of streaming. If your product streams thinking to show progress, you can stream short titles or a token count instead (beta).</li>
+<li><strong>Structured outputs.</strong> Rarely, Claude can't produce a response that matches your schema. It then returns HTTP 200 with a new <code>stop_reason</code>. Check <code>stop_reason</code> before using the output, and retry if needed.</li>
+<li><strong>Safeguards and fallbacks (beta).</strong> Some safeguards are wider on both models. On the Messages API you can opt in to a fallback model for some blocked requests.</li>
+<li><strong>Data retention.</strong> Opus 5.6 is a Covered Model, which requires data retention for automated safety monitoring. Eligible enterprise customers can use it with zero data retention (ZDR) through their Anthropic account team. Nothing changes for Sonnet 5.6, Opus 5.5 or earlier models.</li>
+</ul>
+
+<h3>Opus 5.6 only</h3>
+<ul>
+<li><strong>Fast mode</strong> for Opus 5.6 is coming soon on the Claude Platform. Until then, remove the <code>speed</code> parameter before switching, or the request returns an error. To keep fast mode, stay on Opus 5.5 for that route.</li>
+</ul>
+
+<h2>How to upgrade</h2>
+
+<ol>
+<li><strong>List where you call Claude</strong>: apps, agents, scheduled jobs, and any config that names a model.</li>
+<li><strong>Run <code>/claude-api migrate</code></strong> in Claude Code. It updates model names, prompts and settings using the claude-api skill.</li>
+<li><strong>Fix the errors listed above</strong>: remove disabled thinking and <code>speed</code>, set effort explicitly, and handle the new <code>stop_reason</code>.</li>
+<li><strong>Test on real traffic</strong> before you switch everything. Compare quality, latency and cost per completed task, not just per request.</li>
+<li><strong>Roll out one route at a time</strong>, keeping the 5.5 model as a fallback until you are happy.</li>
+</ol>
+
+<p>Anthropic's <a href="https://platform.claude.com/docs" rel="noopener" target="_blank">developer docs</a> have the Opus 5.6 and Sonnet 5.6 migration guides, prompting best practices and pricing.</p>
+
+<h2>What this means for your team</h2>
+
+<ul>
+<li><strong>Developers</strong> get a stronger default for coding at no extra cost, and an Opus that can take on the long investigations nobody has time for.</li>
+<li><strong>Operations and support</strong> get assistants that keep track of a whole day's context.</li>
+<li><strong>Finance</strong> sees no price change, but should watch effort settings: Medium is now the default on both models, and raising it uses more tokens.</li>
+<li><strong>Compliance</strong> should note the data retention requirement for Opus 5.6 before using it on sensitive work.</li>
+</ul>
+
+<h2>How TenthMatrix can help</h2>
+
+<p>We help teams move Claude workloads to new models safely: auditing where models are called, running the migration, setting effort and fallbacks per route, and measuring quality and cost before and after. We also build Claude agents and integrations on the Claude Platform, AWS, Google Cloud and Microsoft Foundry. <a href="/en/contact-us">Talk to us</a> about upgrading to Opus 5.6 or Sonnet 5.6.</p>
+
+<h2>More from our Claude news desk</h2>
+<ul>
+<li><a href="/en/docs/blogs/claude-connectors-plugins-business-guide">Claude Connectors for Business: Plugins, Benefits and Getting Started</a></li>
+<li><a href="/en/technical-notes/claude-connectors-custom-mcp-server-technical-guide">Claude Connectors Technical Guide: Custom Connectors, Remote MCP Servers and Plugins</a></li>
+<li><a href="/en/docs/blogs/claude-code-voice-conversations-desktop-updates-december-2026">Claude Code Now Talks Back: Voice Conversations, Replies While It Works and New Desktop Features</a></li>
+<li><a href="/en/docs/blogs/claude-models-comparison-haiku-sonnet-opus-fable-5-mythos-5">Claude Models Compared: Haiku vs Sonnet vs Opus vs Fable 5 (Mythos 5)</a></li>
+<li><a href="/en/docs/blogs/claude-opus-5-aws-bedrock-workstation-guide">Claude Opus 5 on AWS: TenthMatrix Guide for Builders &amp; Business</a></li>
+<li><a href="/en/docs/blogs/claude-fable-5-mythos-class-guide-token-savings">Claude Fable 5: The Complete Guide to Anthropic's Mythos-Class Model</a></li>
+<li><a href="/en/docs/blogs/claude-code-routines-scheduled-cloud-agents">Claude Code Routines: Scheduled Cloud Agents, Sub-Routines and Co-Routines</a></li>
+</ul>
+
+<p style="font-size:0.85rem;color:#5b6d72;">Source: Anthropic's announcement of Claude Opus 5.6 and Claude Sonnet 5.6, December 2026, rewritten in our own words. Prices are Anthropic's first-party API rates per million tokens; cloud providers may price differently. Claude is a trademark of Anthropic. TenthMatrix is not affiliated with Anthropic.</p>
+
+</article>

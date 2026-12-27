@@ -1,0 +1,250 @@
+@use '../sections/shared' as *;
+
+// Chart series colours. The only raw colours in the components: a two-slot
+// categorical palette validated with the dataviz validator (lightness band,
+// chroma, CVD and normal-vision separation, 3:1 on the chart surface) for
+// each theme. Slot 1 = brand viridian, slot 2 = amber; dark steps are chosen
+// for the dark surface, not inverted.
+.figure {
+  --viz-1: #0a7a57;
+  --viz-2: #c4820f;
+  --viz-muted: #9aa0a6;
+  margin: 0;
+  min-width: 0;
+}
+
+:global(:root[data-theme='dark']) .figure,
+:global([data-theme='dark']) .figure {
+  --viz-1: #1fb583;
+  --viz-2: #d28e05;
+  --viz-muted: #5d656c;
+}
+
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme='light'])) .figure {
+    --viz-1: #1fb583;
+    --viz-2: #d28e05;
+    --viz-muted: #5d656c;
+  }
+}
+
+.slot1 {
+  fill: var(--viz-1);
+  background: var(--viz-1);
+}
+.slot2 {
+  fill: var(--viz-2);
+  background: var(--viz-2);
+}
+.slotMuted {
+  fill: var(--viz-muted);
+  background: var(--viz-muted);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tm-space-2) var(--tm-space-5);
+  margin: 0 0 var(--tm-space-3);
+  padding: 0;
+  list-style: none;
+  font-size: var(--tm-text-sm);
+  color: var(--tm-text-muted);
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--tm-space-2);
+  }
+}
+
+.swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  flex: none;
+}
+
+.plot {
+  position: relative;
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.grid {
+  stroke: var(--tm-line);
+  stroke-width: 1;
+}
+.baseline {
+  stroke: var(--tm-line-strong);
+  stroke-width: 1;
+}
+
+.tick,
+.axisTitle {
+  fill: var(--tm-text-subtle);
+  font-family: var(--tm-font-mono);
+  font-size: 12px;
+}
+.axisTitle {
+  font-family: var(--tm-font-body, inherit);
+}
+
+.hit {
+  fill: transparent;
+  cursor: pointer;
+  outline: none;
+
+  &:focus-visible {
+    stroke: var(--tm-accent);
+    stroke-width: 2;
+  }
+}
+
+.dim path {
+  opacity: 0.45;
+  transition: opacity 0.15s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dim path {
+    transition: none;
+  }
+}
+
+.tip {
+  position: absolute;
+  top: var(--tm-space-2);
+  z-index: 2;
+  display: grid;
+  gap: var(--tm-space-1);
+  min-width: 11rem;
+  padding: var(--tm-space-3) var(--tm-space-4);
+  border: 1px solid var(--tm-line);
+  border-radius: var(--tm-radius-sm);
+  background: var(--tm-surface);
+  box-shadow: var(--tm-shadow);
+  font-size: var(--tm-text-sm);
+  color: var(--tm-text);
+  pointer-events: none;
+
+  strong {
+    font-weight: var(--tm-weight-medium, 600);
+  }
+}
+
+.tipRow,
+.tipTotal {
+  display: flex;
+  align-items: center;
+  gap: var(--tm-space-2);
+  color: var(--tm-text-muted);
+
+  b {
+    margin-inline-start: auto;
+    font-family: var(--tm-font-mono);
+    font-weight: 500;
+    color: var(--tm-text);
+  }
+}
+
+.tipTotal {
+  padding-top: var(--tm-space-1);
+  border-top: 1px solid var(--tm-line);
+}
+
+// Horizontal bars (BarList)
+.bars {
+  display: grid;
+  gap: var(--tm-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.barRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--tm-space-1);
+  align-items: center;
+
+  @media (min-width: $bp-sm) {
+    grid-template-columns: 11rem minmax(0, 1fr) 8.5rem;
+    gap: var(--tm-space-4);
+  }
+}
+
+.barLabel {
+  font-size: var(--tm-text-sm);
+  color: var(--tm-text-muted);
+}
+
+.barTrack {
+  display: block;
+  height: 22px;
+}
+
+.bar {
+  display: block;
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+}
+
+.barValue {
+  font-size: var(--tm-text-sm);
+  color: var(--tm-text-subtle);
+
+  b {
+    font-family: var(--tm-font-mono);
+    font-weight: 500;
+    color: var(--tm-text);
+  }
+}
+
+// Table view
+.table {
+  margin-top: var(--tm-space-4);
+  font-size: var(--tm-text-sm);
+
+  summary {
+    cursor: pointer;
+    color: var(--tm-accent);
+    width: fit-content;
+  }
+
+  table {
+    width: 100%;
+    margin-top: var(--tm-space-3);
+    border-collapse: collapse;
+  }
+
+  th,
+  td {
+    padding: var(--tm-space-1) var(--tm-space-3);
+    border-bottom: 1px solid var(--tm-line);
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
+
+  th[scope='row'],
+  thead th:first-child {
+    text-align: start;
+    font-weight: 400;
+    color: var(--tm-text-muted);
+  }
+
+  thead th {
+    font-weight: 600;
+  }
+}
+
+.tableScroll {
+  max-height: 22rem;
+  overflow: auto;
+}

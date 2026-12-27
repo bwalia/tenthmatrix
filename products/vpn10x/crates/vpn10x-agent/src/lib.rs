@@ -1,7 +1,14 @@
 //! VPN10x endpoint agent library (shared with CLI).
 
+pub mod assistant;
 pub mod client;
 pub mod dns;
+#[cfg(unix)]
+pub mod health;
+#[cfg(unix)]
+pub mod helper;
+#[cfg(unix)]
+pub mod keeper;
 pub mod oidc;
 pub mod opsapi;
 pub mod posture;

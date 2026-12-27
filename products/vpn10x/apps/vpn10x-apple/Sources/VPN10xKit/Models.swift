@@ -130,11 +130,14 @@ public struct CreateSessionRequest: Codable, Sendable {
     public let networkId: UUID
     public let deviceId: UUID
     public let posture: [PostureSignal]
+    /// Public key of a gateway that stopped answering, to be given another.
+    public let avoidGateway: String?
 
-    public init(networkId: UUID, deviceId: UUID, posture: [PostureSignal]) {
+    public init(networkId: UUID, deviceId: UUID, posture: [PostureSignal], avoidGateway: String? = nil) {
         self.networkId = networkId
         self.deviceId = deviceId
         self.posture = posture
+        self.avoidGateway = avoidGateway
     }
 }
 
@@ -174,6 +177,11 @@ public enum Wire {
     public static func encoder() -> JSONEncoder {
         let encoder = JSONEncoder()
         encoder.keyEncodingStrategy = .convertToSnakeCase
+        // As `decoder()` reads them, or what is stored could not be read back.
+        encoder.dateEncodingStrategy = .custom { date, encoder in
+            var container = encoder.singleValueContainer()
+            try container.encode(RFC3339.string(from: date))
+        }
         return encoder
     }
 }
@@ -191,6 +199,10 @@ public enum RFC3339 {
         formatter.formatOptions = [.withInternetDateTime]
         return formatter
     }()
+
+    public static func string(from date: Date) -> String {
+        withFraction.string(from: date)
+    }
 
     public static func date(from text: String) -> Date? {
         withFraction.date(from: text) ?? withoutFraction.date(from: text)

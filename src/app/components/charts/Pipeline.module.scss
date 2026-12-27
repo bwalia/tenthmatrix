@@ -1,0 +1,170 @@
+@use '../sections/shared' as *;
+
+.wrap {
+  display: grid;
+  gap: var(--tm-space-5);
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--tm-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+
+  @media (min-width: $bp-sm) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  @media (min-width: $bp-lg) {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+.step {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: var(--tm-space-2);
+  padding: var(--tm-space-5);
+  border: 1px solid var(--tm-line);
+  border-radius: var(--tm-radius);
+  background: var(--tm-surface);
+
+  // Arrow to the next step on the one-row layout.
+  @media (min-width: $bp-lg) {
+    &:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      right: calc(-1 * var(--tm-space-4));
+      width: var(--tm-space-4);
+      height: 2px;
+      background: var(--tm-line-strong);
+    }
+  }
+}
+
+.agents,
+.qa {
+  border-color: var(--tm-accent-line);
+  background: var(--tm-accent-soft);
+}
+
+.num {
+  font-family: var(--tm-font-mono);
+  font-size: var(--tm-text-2xs);
+  color: var(--tm-text-subtle);
+}
+
+.icon {
+  color: var(--tm-accent);
+}
+
+.title {
+  font-size: var(--tm-text-md);
+  color: var(--tm-text);
+}
+
+.who {
+  font-family: var(--tm-font-mono);
+  font-size: var(--tm-text-xs);
+  color: var(--tm-accent);
+}
+
+.text {
+  font-size: var(--tm-text-sm);
+  color: var(--tm-text-muted);
+}
+
+// Three stacked dots: several agents at once.
+.parallel {
+  display: flex;
+  gap: 4px;
+  margin-top: var(--tm-space-1);
+
+  i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--tm-accent);
+  }
+}
+
+.loop {
+  display: flex;
+  align-items: center;
+  gap: var(--tm-space-2);
+  margin: 0;
+  padding: var(--tm-space-3) var(--tm-space-4);
+  border: 1px dashed var(--tm-line-strong);
+  border-radius: var(--tm-radius-sm);
+  font-size: var(--tm-text-sm);
+  color: var(--tm-text-muted);
+
+  svg {
+    flex: none;
+    color: var(--tm-accent);
+  }
+}
+
+.rings {
+  display: grid;
+  gap: var(--tm-space-3);
+}
+
+.ringsLabel {
+  font-family: var(--tm-font-mono);
+  font-size: var(--tm-text-xs);
+  letter-spacing: var(--tm-tracking-eyebrow);
+  text-transform: uppercase;
+  color: var(--tm-text-subtle);
+}
+
+.ringList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--tm-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @media (min-width: $bp-md) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.ring {
+  display: grid;
+  gap: var(--tm-space-2);
+}
+
+.gate {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tm-space-1);
+  width: fit-content;
+  padding: 2px var(--tm-space-2);
+  border-radius: var(--tm-radius-pill);
+  background: var(--tm-accent-soft);
+  font-size: var(--tm-text-xs);
+  color: var(--tm-accent);
+}
+
+.ringName {
+  padding: var(--tm-space-3) var(--tm-space-4);
+  border: 1px solid var(--tm-line);
+  border-radius: var(--tm-radius-sm);
+  background: var(--tm-surface);
+  font-family: var(--tm-font-mono);
+  font-size: var(--tm-text-md);
+  color: var(--tm-text);
+  text-align: center;
+}
+
+.prod {
+  border-color: var(--tm-accent);
+  background: var(--tm-accent);
+  color: var(--tm-accent-contrast);
+}

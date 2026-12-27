@@ -32,6 +32,8 @@ an id exists is itself a disclosure.
 - `GET/POST /api/v1/networks`
 - `GET /api/v1/policies` · `POST /api/v1/policies/apply`
 - `GET/POST /api/v1/sessions` · `DELETE /api/v1/sessions/{id}`
+  (`avoid_gateway`, optional: the public key of a gateway that stopped answering;
+  another is given if there is one)
 - `POST /api/v1/gateways/register` · `POST /api/v1/gateways/{id}/heartbeat`
 - `POST /api/v1/gateways/{id}/rotate-token` (admin)
 - `GET /api/v1/audit` · `GET /api/v1/audit/verify` (admin)

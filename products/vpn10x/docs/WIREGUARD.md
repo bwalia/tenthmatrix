@@ -13,6 +13,10 @@ VPN10x uses native WireGuard; it does not implement WireGuard cryptography.
 
 - Linux first
 - `manage_interface: false` logs the reconcile plan without touching the interface
+- With `manage_interface: true` the gateway creates the interface if needed, gives
+  it the network's first address, brings it up and turns on IP forwarding. Its
+  private key is kept in the state directory and survives restarts: keep that
+  directory on a persistent volume
 - `manage_interface: true` runs `wg` / `ip` / `nft` (requires privileges)
 
 ## Reconciliation

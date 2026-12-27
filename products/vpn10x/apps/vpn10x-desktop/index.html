@@ -29,6 +29,7 @@
 
         <ul id="section-list" class="list sections" role="listbox" aria-label="More">
           <li role="option" data-select="section:organisation">Organisation sign-in</li>
+          <li role="option" data-select="section:assistant" id="assistant-item" hidden>Assistant</li>
           <li role="option" data-select="section:dns">DNS overrides</li>
           <li role="option" data-select="section:posture">Device posture</li>
         </ul>
@@ -46,6 +47,7 @@
 
       <section class="detail">
         <p class="error" id="app-error" role="alert" hidden></p>
+        <p class="warn" id="notice" role="status" hidden></p>
         <p class="warn" id="other-vpn" role="status" hidden></p>
 
         <div id="confirm-remove" class="confirm" role="alertdialog" hidden>
@@ -163,6 +165,24 @@
             <h2>Networks</h2>
             <ul id="networks" class="rows"></ul>
           </div>
+        </div>
+
+        <!-- Administrators only: ask for access changes, confirm them here -->
+        <div id="assistant-panel" class="panel chat" hidden>
+          <h1>Assistant</h1>
+          <p class="hint">
+            Ask who has access, or for someone to be given it or have it taken away.
+            Nothing changes until you confirm it.
+          </p>
+          <div id="assistant-log" role="log" aria-live="polite"></div>
+          <form id="assistant-form" class="stack">
+            <textarea id="assistant-input" rows="2" maxlength="8000" aria-label="Message"
+                      placeholder="Give sam@example.com access to staging"></textarea>
+            <div class="row">
+              <button id="assistant-send" type="submit">Send</button>
+              <button id="assistant-new" type="button" class="quiet">New conversation</button>
+            </div>
+          </form>
         </div>
 
         <!-- DNS overrides -->

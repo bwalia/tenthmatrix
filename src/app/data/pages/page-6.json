@@ -1,5 +1,169 @@
 [
   {
+    "uuid": "blog-vat-return-claude-code-001",
+    "title": "Building a VAT Return System with Claude Code from Your Invoices and Expenses Database",
+    "slug": "building-vat-return-system-claude-code-invoices-expenses",
+    "excerpt": "Quarterly UK VAT returns used to mean a spreadsheet, a coffee, and a small leap of faith. This blog walks through the version I now run with Claude Code: read the invoices and expenses DB, classify each line by VAT treatment, compute Box 1 to 9 with pure-Python maths, dry-run a PDF, then submit to HMRC MTD. Always with a human signing off.",
+    "published_date": "2026-05-16",
+    "tags": [
+      {
+        "name": "claude-code",
+        "slug": "claude-code"
+      },
+      {
+        "name": "vat",
+        "slug": "vat"
+      },
+      {
+        "name": "hmrc",
+        "slug": "hmrc"
+      },
+      {
+        "name": "mtd",
+        "slug": "mtd"
+      },
+      {
+        "name": "accounting",
+        "slug": "accounting"
+      },
+      {
+        "name": "automation",
+        "slug": "automation"
+      },
+      {
+        "name": "ai",
+        "slug": "ai"
+      },
+      {
+        "name": "python",
+        "slug": "python"
+      },
+      {
+        "name": "finops",
+        "slug": "finops"
+      },
+      {
+        "name": "developer-tools",
+        "slug": "developer-tools"
+      }
+    ],
+    "cover_image": "/img/vat-return-claude-code-cover.svg",
+    "reading_minutes": 0,
+    "is_featured": false,
+    "user": {
+      "name": "Balinder Walia",
+      "avatar": null
+    }
+  },
+  {
+    "uuid": "blog-polyglot-benchmarks-001",
+    "title": "Polyglot Benchmarks: Choosing the Right Tool for the Right Job",
+    "slug": "polyglot-benchmarks-right-tool-right-application",
+    "excerpt": "Stop default-stack bias. Polyglot Benchmarks compares njs, Lua, Python, Go, Rust, Bun, Java, and Kotlin on the same workloads — reproducible harness + live dashboard for architecture decisions.",
+    "published_date": "2026-05-16",
+    "tags": [
+      {
+        "name": "benchmarks",
+        "slug": "benchmarks"
+      },
+      {
+        "name": "polyglot",
+        "slug": "polyglot"
+      },
+      {
+        "name": "architecture",
+        "slug": "architecture"
+      },
+      {
+        "name": "devops",
+        "slug": "devops"
+      },
+      {
+        "name": "performance",
+        "slug": "performance"
+      },
+      {
+        "name": "rust",
+        "slug": "rust"
+      },
+      {
+        "name": "golang",
+        "slug": "golang"
+      },
+      {
+        "name": "python",
+        "slug": "python"
+      },
+      {
+        "name": "nodejs",
+        "slug": "nodejs"
+      },
+      {
+        "name": "workflow",
+        "slug": "workflow"
+      },
+      {
+        "name": "lua",
+        "slug": "lua"
+      },
+      {
+        "name": "bun",
+        "slug": "bun"
+      },
+      {
+        "name": "njs",
+        "slug": "njs"
+      },
+      {
+        "name": "java",
+        "slug": "java"
+      },
+      {
+        "name": "kotlin",
+        "slug": "kotlin"
+      }
+    ],
+    "cover_image": "/img/polyglot-benchmarks-cover.png?v=20260821jk",
+    "reading_minutes": 0,
+    "is_featured": false,
+    "user": {
+      "name": "Balinder Walia",
+      "avatar": null
+    }
+  },
+  {
+    "uuid": "blog-nebuladb-vs-memory-platforms-001",
+    "title": "NebulaDB vs Agent Memory Platforms: Why Open-Source Wins",
+    "slug": "nebuladb-vs-managed-agent-memory-platforms",
+    "excerpt": "A comprehensive comparison of NebulaDB — an open-source AI-native hybrid database written in Rust — against the category of agent memory platforms. Discover why NebulaDB's multi-protocol architecture, SQL-native vector functions, and streaming RAG pipeline make it the superior choice for most AI workloads.",
+    "published_date": "2026-05-04",
+    "tags": [
+      {
+        "name": "database",
+        "slug": "database"
+      },
+      {
+        "name": "ai",
+        "slug": "ai"
+      },
+      {
+        "name": "backend",
+        "slug": "backend"
+      },
+      {
+        "name": "devops",
+        "slug": "devops"
+      }
+    ],
+    "cover_image": "/img/nebuladb-vs-memory-platforms-cover.svg",
+    "reading_minutes": 0,
+    "is_featured": false,
+    "user": {
+      "name": "Super User",
+      "avatar": null
+    }
+  },
+  {
     "uuid": "blog-couchbase-upgrade-runbook-summary-001",
     "title": "Couchbase upgrades with CAO pause gates: a support-friendly overview",
     "slug": "couchbase-upgrade-runbook-summary-cao-pause-gate",
@@ -208,102 +372,6 @@
       }
     ],
     "cover_image": "/img/database-backup-strategies.svg",
-    "reading_minutes": 0,
-    "is_featured": false,
-    "user": {
-      "name": "Super User",
-      "avatar": null
-    }
-  },
-  {
-    "uuid": "blog-longhorn-k3s-001",
-    "title": "Longhorn Storage for Production k3s Clusters: Dynamic PVC Expansion, Replication, and Disaster Recovery",
-    "slug": "longhorn-k3s-storage-production-pvc-expansion",
-    "excerpt": "Complete production guide for Longhorn distributed storage on k3s/Rancher clusters. Covers dynamic PVC expansion, multi-region replication, backup to S3/GCS/Azure, disaster recovery, and performance tuning for database workloads.",
-    "published_date": "2026-04-12",
-    "tags": [
-      {
-        "name": "kubernetes",
-        "slug": "kubernetes"
-      },
-      {
-        "name": "devops",
-        "slug": "devops"
-      },
-      {
-        "name": "database",
-        "slug": "database"
-      },
-      {
-        "name": "backend",
-        "slug": "backend"
-      }
-    ],
-    "cover_image": "/img/longhorn-k3s-storage.svg",
-    "reading_minutes": 0,
-    "is_featured": false,
-    "user": {
-      "name": "Super User",
-      "avatar": null
-    }
-  },
-  {
-    "uuid": "blog-mongodb-ha-001",
-    "title": "MongoDB High Availability in Production: Replica Sets, Sharding, and Kubernetes Operators",
-    "slug": "mongodb-ha-production-replica-sharding",
-    "excerpt": "Complete production guide for MongoDB high availability using Replica Sets, Sharding, MongoDB Community Kubernetes Operator, and Percona Operator across AWS, Azure, GCP, and bare metal k3s with Rancher.",
-    "published_date": "2026-04-12",
-    "tags": [
-      {
-        "name": "database",
-        "slug": "database"
-      },
-      {
-        "name": "kubernetes",
-        "slug": "kubernetes"
-      },
-      {
-        "name": "devops",
-        "slug": "devops"
-      },
-      {
-        "name": "backend",
-        "slug": "backend"
-      }
-    ],
-    "cover_image": "/img/mongodb-ha-architecture.svg",
-    "reading_minutes": 0,
-    "is_featured": false,
-    "user": {
-      "name": "Super User",
-      "avatar": null
-    }
-  },
-  {
-    "uuid": "blog-mysql-ha-prod-001",
-    "title": "MySQL High Availability in Production: InnoDB Cluster, Group Replication, and Kubernetes Operators",
-    "slug": "mysql-ha-production-kubernetes-cloud",
-    "excerpt": "Complete guide to running MySQL in high availability production environments using InnoDB Cluster, Group Replication, MySQL Operator, and Percona XtraDB Cluster across AWS, Azure, GCP, and bare metal k3s with Rancher.",
-    "published_date": "2026-04-12",
-    "tags": [
-      {
-        "name": "database",
-        "slug": "database"
-      },
-      {
-        "name": "kubernetes",
-        "slug": "kubernetes"
-      },
-      {
-        "name": "devops",
-        "slug": "devops"
-      },
-      {
-        "name": "backend",
-        "slug": "backend"
-      }
-    ],
-    "cover_image": "/img/mysql-ha-architecture.svg",
     "reading_minutes": 0,
     "is_featured": false,
     "user": {

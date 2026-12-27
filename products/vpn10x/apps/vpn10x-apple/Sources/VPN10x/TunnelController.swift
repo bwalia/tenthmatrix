@@ -64,12 +64,13 @@ public final class TunnelController {
         manager = managers.first
     }
 
-    /// Install or update the configuration, then start it.
+    /// Install or update the configuration, then start it with a session that
+    /// is already open.
     ///
-    /// The rendered configuration carries the interface private key, so it is
-    /// written at the moment of connecting and removed on disconnect rather
-    /// than left in the system's VPN preferences between sessions.
-    public func start(request: TunnelRequest, serverDescription: String) async throws {
+    /// The configuration stays installed and holds no secret, so the tunnel can
+    /// also be started from Settings. The device's private key travels only in
+    /// the start options, which the system hands over and does not store.
+    public func start(order: TunnelOrder, first: TunnelRequest) async throws {
         guard TunnelController.isSupported else {
             throw ControllerError.unavailableOnSimulator
         }
@@ -77,11 +78,11 @@ public final class TunnelController {
 
         let proto = NETunnelProviderProtocol()
         proto.providerBundleIdentifier = tunnelBundleIdentifier
-        // Shown in Settings › VPN (System Settings › VPN on a Mac). It has to be non-empty or the configuration
+        // Shown in Settings › VPN. It has to be non-empty or the configuration
         // is rejected without explanation.
-        proto.serverAddress = serverDescription
+        proto.serverAddress = order.controlPlane.host ?? "VPN10x"
         proto.providerConfiguration = [
-            TunnelRequest.providerConfigurationKey: try request.encoded()
+            TunnelOrder.providerConfigurationKey: try order.encoded()
         ]
 
         manager.protocolConfiguration = proto
@@ -98,20 +99,34 @@ public final class TunnelController {
         // fails with a permission error that reads like an entitlement problem.
         try await manager.loadFromPreferences()
 
-        try manager.connection.startVPNTunnel()
+        guard let session = manager.connection as? NETunnelProviderSession else {
+            throw ControllerError.noManager
+        }
+        try session.startTunnel(options: [TunnelRequest.startOption: try first.encoded() as NSData])
         self.manager = manager
     }
 
-    public func stop() async throws {
-        guard let manager else { throw ControllerError.noManager }
+    /// Stop the tunnel and wait for it to finish, because the extension ends
+    /// the session on the control plane on its way out.
+    public func stop() async {
+        guard let manager, status != .disconnected, status != .invalid else { return }
         manager.connection.stopVPNTunnel()
+        for _ in 0..<50 where status != .disconnected && status != .invalid {
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+    }
 
-        // Clear the key-bearing configuration rather than leaving it installed.
-        if let proto = manager.protocolConfiguration as? NETunnelProviderProtocol {
-            proto.providerConfiguration = [:]
-            manager.protocolConfiguration = proto
-            manager.isEnabled = false
-            try? await manager.saveToPreferences()
+    /// After signing out there is nobody for the tunnel to connect as.
+    public func forget() async {
+        try? await manager?.removeFromPreferences()
+        manager = nil
+    }
+
+    /// Why the tunnel last stopped, when it was not asked to.
+    public func lastError() async -> Error? {
+        guard let connection = manager?.connection else { return nil }
+        return await withCheckedContinuation { done in
+            connection.fetchLastDisconnectError { done.resume(returning: $0) }
         }
     }
 

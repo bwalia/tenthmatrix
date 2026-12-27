@@ -40,6 +40,11 @@
     ],
     "category": "Utility",
     "shortDescription": "Zero-trust VPN client",
+    "linux": {
+      "deb": {
+        "depends": ["wireguard-tools"]
+      }
+    },
     "macOS": {
       "minimumSystemVersion": "12.0",
       "signingIdentity": "-"

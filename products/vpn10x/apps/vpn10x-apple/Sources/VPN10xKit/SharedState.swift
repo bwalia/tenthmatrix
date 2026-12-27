@@ -12,12 +12,12 @@ import Foundation
 /// secret, but it does not need to be published either.
 public struct TunnelState: Codable, Sendable, Equatable {
     public let networkName: String
-    public let assignedIP: String
+    public let assignedIp: String
     public let expiresAt: Date
 
-    public init(networkName: String, assignedIP: String, expiresAt: Date) {
+    public init(networkName: String, assignedIp: String, expiresAt: Date) {
         self.networkName = networkName
-        self.assignedIP = assignedIP
+        self.assignedIp = assignedIp
         self.expiresAt = expiresAt
     }
 }

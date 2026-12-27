@@ -129,10 +129,12 @@ async fn directory_user(
     match dir.lock().unwrap().people.get(&uuid) {
         Some(p) => (
             StatusCode::OK,
-            Json(json!({ "data": { "id": p.uuid, "uuid": p.uuid, "internal_id": 7,
+            Json(
+                json!({ "data": { "id": p.uuid, "uuid": p.uuid, "internal_id": 7,
                                    "email": p.email, "username": p.email, "active": p.active,
                                    "roles": [] },
-                         "permissions": { "can_read": true } })),
+                         "permissions": { "can_read": true } }),
+            ),
         ),
         None => (
             StatusCode::NOT_FOUND,
@@ -287,6 +289,7 @@ fn opsapi_config(url: &str) -> OpsApiConfig {
         api_key: API_KEY.into(),
         verify_on_connect: true,
         allowed_roles: Vec::new(),
+        sync: Default::default(),
     }
 }
 
@@ -294,6 +297,7 @@ fn opsapi_config(url: &str) -> OpsApiConfig {
 fn opsapi_config_with_roles(url: &str, roles: &[&str]) -> OpsApiConfig {
     OpsApiConfig {
         allowed_roles: roles.iter().map(|r| r.to_string()).collect(),
+        sync: Default::default(),
         ..opsapi_config(url)
     }
 }

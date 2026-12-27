@@ -14,6 +14,7 @@ name = "vpn10x-control"
 path = "src/main.rs"
 
 [dependencies]
+anthropic = { workspace = true }
 anyhow = { workspace = true }
 async-trait = { workspace = true }
 axum = { workspace = true }
@@ -49,12 +50,13 @@ vpn10x-types = { workspace = true }
 ipnetwork = "0.20"
 
 [dev-dependencies]
+anthropic = { workspace = true, features = ["test-util"] }
 futures = "0.3"
 http-body-util = "0.1"
 # Generates the throwaway keypairs the id_token tests sign with, so no private
 # key is committed. Deliberately not `rsa`: the cargo-audit exception for
 # RUSTSEC-2023-0071 is justified by `rsa` never being compiled, and adding it
 # here — even as a dev-dependency — would make that justification untrue.
-p256 = { version = "0.13", features = ["ecdsa", "pkcs8"] }
+p256 = { version = "0.14", features = ["ecdsa", "pkcs8"] }
 serde_yaml = { workspace = true }
 tower = { workspace = true, features = ["util"] }

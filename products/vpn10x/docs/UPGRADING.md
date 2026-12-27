@@ -1,5 +1,32 @@
 # Upgrading
 
+## To the release with the dashboard and directory sync
+
+Migration 007 runs at startup. Before upgrading, back up the database: 007 changes
+constraints, and the previous release does not run correctly against it.
+
+**What you will notice:**
+
+- **Some tunnels end.** Where a device held several live sessions on one network, the
+  newest is kept. Sessions already past their expiry end.
+- **A revoked device stays revoked.** It used to reinstate itself by registering again.
+  Any device that should be allowed back needs restoring by an administrator.
+- **Leaving a group, or a narrower policy, ends tunnels at once.** They used to last until
+  the session expired, up to eight hours.
+- **Restoring a disabled user no longer revives their old sign-in.** They sign in again.
+- **Connecting needs a gateway that is alive.** One silent for 60 seconds, unhealthy,
+  draining or at capacity (2,500 unless changed) is not offered; if none is left the
+  answer is 503. A gateway with `heartbeat_secs` set to 60 or more must be lowered.
+- **Deleting a user works** when they have audit history.
+
+Upgrade the control plane first. Older gateways keep working; upgraded ones no longer
+fetch their whole configuration on every heartbeat.
+
+Building from source needs Rust 1.94.1 or newer.
+
+Directory sync and the assistant are off until configured: see
+[ADMINISTRATION.md](ADMINISTRATION.md).
+
 ## To the release that verifies the id_token
 
 The OIDC callback used to decode the `id_token` without checking its signature,
