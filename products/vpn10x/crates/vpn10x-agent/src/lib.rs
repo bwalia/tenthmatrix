@@ -1,5 +1,6 @@
 //! VPN10x endpoint agent library (shared with CLI).
 
+pub mod assistant;
 pub mod client;
 pub mod dns;
 pub mod oidc;

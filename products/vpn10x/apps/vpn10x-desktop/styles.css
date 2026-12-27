@@ -214,3 +214,12 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--select); ou
 }
 .confirm span { flex: 1; }
 #confirm-remove-yes { background: var(--bad); border-color: var(--bad); color: #fff; }
+
+/* Assistant */
+.chat { display: flex; flex-direction: column; height: 100%; }
+#assistant-log { flex: 1; min-height: 120px; overflow-y: auto; }
+#assistant-log p { margin: 0 0 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+#assistant-log .me { margin-left: 20%; text-align: right; }
+#assistant-log .card { margin: 0 0 10px; }
+#assistant-form textarea { width: 100%; font: inherit; resize: vertical; }
+button.danger { background: var(--bad); color: #fff; border-color: var(--bad); }

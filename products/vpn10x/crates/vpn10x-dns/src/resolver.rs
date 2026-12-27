@@ -116,7 +116,8 @@ mod tests {
     use std::path::PathBuf;
 
     fn scratch(tag: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("vpn10x-resolver-{tag}-{}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("vpn10x-resolver-{tag}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         dir
     }

@@ -14,6 +14,8 @@ pub struct Config {
     pub bootstrap: BootstrapConfig,
     #[serde(default)]
     pub security: SecurityConfig,
+    #[serde(default)]
+    pub assistant: AssistantConfig,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -116,6 +118,72 @@ pub struct OpsApiConfig {
     /// holding `owner`. Empty means membership alone admits, as before.
     #[serde(default)]
     pub allowed_roles: Vec<String>,
+    /// Following the workspace's membership in the background.
+    #[serde(default)]
+    pub sync: DirectorySyncConfig,
+}
+
+/// Copying joiners and leavers from the OpsAPI workspace (`services::directory`).
+#[derive(Debug, Clone, Deserialize, PartialEq, Eq)]
+#[serde(default)]
+pub struct DirectorySyncConfig {
+    pub enabled: bool,
+    pub interval_secs: u64,
+    /// OpsAPI role → VPN10x groups its holders belong to. A group named here is
+    /// the directory's: its membership follows roles and cannot be edited here.
+    pub role_groups: std::collections::BTreeMap<String, Vec<String>>,
+    /// A sync that would cut off more than this share of people stops and waits
+    /// for an administrator…
+    pub max_removal_percent: u32,
+    /// …unless it is no more than this many, so small teams are not held up.
+    pub min_removal_limit: usize,
+}
+
+impl Default for DirectorySyncConfig {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            interval_secs: 300,
+            role_groups: Default::default(),
+            max_removal_percent: 10,
+            min_removal_limit: 5,
+        }
+    }
+}
+
+impl DirectorySyncConfig {
+    pub fn managed_groups(&self) -> Vec<String> {
+        let mut groups: Vec<String> = self.role_groups.values().flatten().cloned().collect();
+        groups.sort();
+        groups.dedup();
+        groups
+    }
+}
+
+/// The AI assistant for administrators. Off unless configured: it sends the
+/// names, addresses and device details it looks up to the Claude API.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default)]
+pub struct AssistantConfig {
+    pub enabled: bool,
+    pub api_key: String,
+    /// Where to reach the API, for organisations that proxy such traffic.
+    pub base_url: Option<String>,
+    pub model: String,
+    /// Messages one administrator may send in 24 hours; bounds the bill.
+    pub daily_messages: i64,
+}
+
+impl Default for AssistantConfig {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            api_key: String::new(),
+            base_url: None,
+            model: "claude-opus-5-6".into(),
+            daily_messages: 200,
+        }
+    }
 }
 
 impl OpsApiConfig {
@@ -207,6 +275,12 @@ pub struct OidcConfig {
     /// compared strictly against the discovery document and the token's `iss`.
     #[serde(default)]
     pub internal_url: Option<String>,
+    /// The provider's `sub` is the directory's id for the person — true when
+    /// OpsAPI is the provider, where both are the OpsAPI user uuid. A login then
+    /// finds the account by that id, and accounts it creates carry it, so the
+    /// directory's checks on connect apply to them.
+    #[serde(default)]
+    pub subject_is_external_id: bool,
 }
 
 fn default_clock_skew_secs() -> u64 {
@@ -243,6 +317,11 @@ pub struct BootstrapConfig {
 pub struct SecurityConfig {
     #[serde(default)]
     pub rate_limit: RateLimitsConfig,
+    /// Proxies whose `X-Forwarded-For` is believed, as CIDRs. Behind an ingress
+    /// every request arrives from the ingress; unless it is named here, the
+    /// whole organisation shares one client's rate limit.
+    #[serde(default)]
+    pub trusted_proxies: Vec<ipnetwork::IpNetwork>,
 }
 
 impl SecurityConfig {
@@ -259,6 +338,7 @@ impl SecurityConfig {
                 auth: off,
                 api: off,
             },
+            trusted_proxies: vec![],
         }
     }
 }
@@ -340,6 +420,11 @@ impl Config {
         Ok(())
     }
 
+    /// The administration dashboard, which signs in as a client of its own.
+    pub fn dashboard_url(&self) -> String {
+        format!("{}/admin", self.server.public_url.trim_end_matches('/'))
+    }
+
     /// True when the control plane is addressed as a loopback host.
     pub fn is_local(&self) -> bool {
         self.server.public_url.contains("localhost") || self.server.public_url.contains("127.0.0.1")
@@ -361,6 +446,9 @@ impl Config {
         self.validate_admission()?;
         if let Some(opsapi) = &self.identity.opsapi {
             validate_opsapi(opsapi)?;
+        }
+        if self.assistant.enabled && self.assistant.api_key.trim().is_empty() {
+            anyhow::bail!("assistant.enabled needs assistant.api_key");
         }
         if self.database.max_connections == 0 {
             anyhow::bail!("database.max_connections must be at least 1");
@@ -563,6 +651,7 @@ bootstrap: {{ ops_service_token: "0123456789abcdef", gateway_registration_token:
             api_key: key.into(),
             verify_on_connect: true,
             allowed_roles: Vec::new(),
+            sync: Default::default(),
         });
         config
     }

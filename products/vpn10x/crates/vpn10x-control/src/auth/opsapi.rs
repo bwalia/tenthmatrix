@@ -527,7 +527,7 @@ pub async fn exchange(
     }
 
     let user_id = resolve_user(&state, &config, &person).await?;
-    let (access_token, expires_in) = mint_access_token(&state, user_id).await?;
+    let (access_token, expires_in) = mint_access_token(&state, user_id, "opsapi").await?;
     tracing::info!(%user_id, opsapi_user = %person.uuid, "signed in with OpsAPI");
     Ok(Json(TokenResponse {
         access_token,
@@ -718,6 +718,7 @@ mod tests {
             api_key: "opsk_x".into(),
             verify_on_connect: true,
             allowed_roles: vec![],
+            sync: Default::default(),
         };
         assert!(holds_allowed_role(&config, &None), "no gate configured");
         config.allowed_roles = vec!["VPN-User".into(), "owner".into()];

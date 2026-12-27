@@ -18,6 +18,8 @@ import {
   tunnelList,
   tunnelDetail,
   chooseSelection,
+  proposalCard,
+  outcomeLines,
 } from "./view.js";
 
 const signedOut = {
@@ -356,4 +358,21 @@ test("the selection survives refreshes, and falls back sensibly", () => {
   assert.equal(chooseSelection(s, "section:dns"), "section:dns", "a section stays selected");
   const none = { ...withProfiles(null, false), profiles: [] };
   assert.equal(chooseSelection(none, null), "section:organisation");
+});
+
+test("a proposal names everyone it would affect", () => {
+  const one = proposalCard({ summary: "s", change: { kind: "onboard", emails: ["a@b.co"] } });
+  assert.deepEqual(one, { summary: "s", people: [], danger: false });
+  const many = proposalCard({ summary: "s", change: { kind: "offboard", emails: ["a@b.co", "c@d.co"] } });
+  assert.deepEqual(many.people, ["a@b.co", "c@d.co"]);
+  assert.equal(many.danger, true);
+  assert.equal(proposalCard({ summary: "s", change: { kind: "revoke_device", device_id: "x" } }).danger, true);
+});
+
+test("an outcome that failed for someone says so", () => {
+  const lines = outcomeLines({ result: [
+    { subject: "a@b.co", ok: true, message: "done" }, { subject: "", ok: false, message: "failed" },
+  ] });
+  assert.deepEqual(lines, [{ text: "a@b.co: done", tone: "ok" }, { text: "failed", tone: "bad" }]);
+  assert.deepEqual(outcomeLines(null), []);
 });

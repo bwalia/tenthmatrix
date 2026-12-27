@@ -83,16 +83,20 @@ async fn main() -> anyhow::Result<()> {
             peer_count,
             healthy: true,
         };
-        let response = http
+        let mut request = http
             .post(format!(
                 "{}/api/v1/gateways/{}/heartbeat",
                 cfg.control.url.trim_end_matches('/'),
                 enrolled.gateway_id
             ))
             .bearer_auth(&enrolled.auth_token)
-            .json(&hb)
-            .send()
-            .await;
+            .json(&hb);
+        // Only once something has been applied: a fresh start needs the full
+        // configuration even if the version happens to match.
+        if last_version >= 0 {
+            request = request.header(vpn10x_types::SKIP_UNCHANGED_HEADER, "1");
+        }
+        let response = request.send().await;
 
         // A rejected credential is recoverable: it means the control plane
         // rotated this gateway's token, or the gateway was deleted and
@@ -109,6 +113,11 @@ async fn main() -> anyhow::Result<()> {
                 tokio::time::sleep(Duration::from_secs(cfg.control.heartbeat_secs)).await;
                 continue;
             }
+        }
+
+        if matches!(&response, Ok(r) if r.status() == reqwest::StatusCode::NO_CONTENT) {
+            tokio::time::sleep(Duration::from_secs(cfg.control.heartbeat_secs)).await;
+            continue;
         }
 
         let config: Result<vpn10x_types::GatewayConfig, reqwest::Error> =

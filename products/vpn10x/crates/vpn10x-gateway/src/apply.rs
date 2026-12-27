@@ -89,50 +89,59 @@ pub async fn apply_config(
             "peer state already converged"
         );
     } else {
-        for peer in plan.add.iter().chain(plan.update.iter()) {
-            let allowed = peer.allowed_ips.join(",");
-            let status = Command::new("wg")
-                .args([
-                    "set",
-                    &cfg.wireguard.interface,
-                    "peer",
-                    &peer.public_key,
-                    "allowed-ips",
-                    &allowed,
-                ])
-                .status()
-                .await
-                .context("wg set peer")?;
-            if !status.success() {
-                anyhow::bail!("wg set peer failed for {}", peer.public_key);
-            }
-        }
-
-        // Removal is what makes revocation real. `plan` has already excluded
-        // every peer outside the managed range, so foreign hub peers cannot
-        // land here.
+        // Removals first: they are what makes a revocation real, and an address
+        // that has moved to another peer must be free before it is assigned.
+        // `plan` has already excluded every peer outside the managed range, so
+        // foreign hub peers cannot land here.
+        let removals: Vec<Vec<&str>> = plan
+            .remove
+            .iter()
+            .map(|key| vec!["peer", key.as_str(), "remove"])
+            .collect();
+        wg_set(&cfg.wireguard.interface, &removals).await?;
         for public_key in &plan.remove {
-            let status = Command::new("wg")
-                .args([
-                    "set",
-                    &cfg.wireguard.interface,
-                    "peer",
-                    public_key,
-                    "remove",
-                ])
-                .status()
-                .await
-                .context("wg set peer remove")?;
-            if !status.success() {
-                anyhow::bail!("wg set peer remove failed for {public_key}");
-            }
             tracing::info!(public_key = %public_key, "removed revoked peer");
         }
+
+        let allowed: Vec<(&str, String)> = plan
+            .add
+            .iter()
+            .chain(plan.update.iter())
+            .map(|p| (p.public_key.as_str(), p.allowed_ips.join(",")))
+            .collect();
+        let sets: Vec<Vec<&str>> = allowed
+            .iter()
+            .map(|(key, ips)| vec!["peer", *key, "allowed-ips", ips.as_str()])
+            .collect();
+        wg_set(&cfg.wireguard.interface, &sets).await?;
     }
 
     apply_firewall(config, managed.as_ref()).await;
 
     Ok(plan.desired_count())
+}
+
+/// Peers per `wg set`. One process per peer makes a cold start with thousands
+/// of them take minutes; this many stays far below the argument-length limit.
+const PEERS_PER_COMMAND: usize = 200;
+
+async fn wg_set(interface: &str, peers: &[Vec<&str>]) -> Result<()> {
+    for chunk in peers.chunks(PEERS_PER_COMMAND) {
+        let output = Command::new("wg")
+            .args(["set", interface])
+            .args(chunk.iter().flatten())
+            .output()
+            .await
+            .context("wg set")?;
+        if !output.status.success() {
+            anyhow::bail!(
+                "wg set failed for {} peer(s): {}",
+                chunk.len(),
+                String::from_utf8_lossy(&output.stderr).trim()
+            );
+        }
+    }
+    Ok(())
 }
 
 async fn ensure_interface(

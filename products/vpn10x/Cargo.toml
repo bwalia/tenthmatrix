@@ -19,6 +19,8 @@ authors = ["VPN10x Contributors"]
 repository = "https://github.com/vpn10x-io/vpn10x"
 
 [workspace.dependencies]
+# The assistant. Without default features: no Managed Agents types, no `log`.
+anthropic = { version = "0.5", default-features = false, features = ["rustls"] }
 anyhow = "1"
 async-trait = "0.1"
 axum = { version = "0.8", features = ["macros"] }

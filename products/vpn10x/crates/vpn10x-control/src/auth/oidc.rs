@@ -3,6 +3,7 @@ use crate::auth::oidc_provider::{
 };
 use crate::config::Provisioning;
 use crate::error::{AppError, AppResult};
+use crate::services::audit::{self, AuditEntry};
 use crate::state::{hash_token, AppState};
 use axum::{
     extract::{Query, State},
@@ -66,9 +67,10 @@ pub struct AuthorizeQuery {
 fn validate_client_redirect(
     uri: &str,
     configured: &str,
+    dashboard: &str,
     native_schemes: &[String],
 ) -> AppResult<()> {
-    if uri == configured {
+    if uri == configured || uri == dashboard {
         return Ok(());
     }
     let parsed =
@@ -129,6 +131,7 @@ pub async fn authorize(
     validate_client_redirect(
         &redirect_uri,
         &configured,
+        &state.config.dashboard_url(),
         &state.config.identity.oidc.native_schemes,
     )?;
     // A native client is one that proves possession of a verifier later. No
@@ -312,7 +315,7 @@ pub async fn callback(
         return Ok(Redirect::temporary(target.as_str()).into_response());
     }
 
-    let (access_token, expires_in) = mint_access_token(&state, user_id).await?;
+    let (access_token, expires_in) = mint_access_token(&state, user_id, "oidc").await?;
     Ok(Json(TokenResponse {
         access_token,
         token_type: "Bearer",
@@ -340,9 +343,18 @@ fn random_secret() -> String {
     URL_SAFE_NO_PAD.encode(bytes)
 }
 
-pub(crate) async fn mint_access_token(state: &AppState, user_id: Uuid) -> AppResult<(String, i64)> {
+pub(crate) async fn mint_access_token(
+    state: &AppState,
+    user_id: Uuid,
+    method: &str,
+) -> AppResult<(String, i64)> {
     let access_token = random_secret();
     let expires_in = 8 * 3600i64;
+    let mut tx = state.db.begin().await?;
+    let email: String = sqlx::query_scalar("SELECT email FROM users WHERE id = $1")
+        .bind(user_id)
+        .fetch_one(&mut *tx)
+        .await?;
     sqlx::query(
         r#"
         INSERT INTO access_tokens (user_id, token_hash, expires_at)
@@ -352,8 +364,16 @@ pub(crate) async fn mint_access_token(state: &AppState, user_id: Uuid) -> AppRes
     .bind(user_id)
     .bind(hash_token(&access_token))
     .bind(Utc::now() + Duration::seconds(expires_in))
-    .execute(&state.db)
+    .execute(&mut *tx)
     .await?;
+    audit::record_in(
+        &mut tx,
+        AuditEntry::new("user.sign_in")
+            .by_user(user_id, &email)
+            .details(serde_json::json!({ "method": method })),
+    )
+    .await?;
+    tx.commit().await?;
     Ok((access_token, expires_in))
 }
 
@@ -398,7 +418,7 @@ pub async fn exchange(
         return Err(AppError::Forbidden);
     }
 
-    let (access_token, expires_in) = mint_access_token(&state, user_id).await?;
+    let (access_token, expires_in) = mint_access_token(&state, user_id, "oidc").await?;
     Ok(Json(TokenResponse {
         access_token,
         token_type: "Bearer",
@@ -522,11 +542,36 @@ pub async fn resolve_user(state: &AppState, identity: &VerifiedIdentity) -> AppR
             user_id
         }
         None => {
-            let existing: Option<(Uuid, bool)> =
-                sqlx::query_as("SELECT id, active FROM users WHERE email = $1")
+            let by_id = state.config.identity.oidc.subject_is_external_id;
+            // The directory's id is a stronger answer than an address: it says
+            // which person this is even if the address has since changed hands.
+            let provisioned: Option<(Uuid, bool)> = if by_id {
+                sqlx::query_as("SELECT id, active FROM users WHERE external_id = $1")
+                    .bind(&identity.subject)
+                    .fetch_optional(&mut *tx)
+                    .await?
+            } else {
+                None
+            };
+            let existing = match provisioned {
+                Some(found) => Some(found),
+                None => {
+                    let by_email: Option<(Uuid, bool, Option<String>)> = sqlx::query_as(
+                        "SELECT id, active, external_id FROM users WHERE email = $1",
+                    )
                     .bind(&identity.email)
                     .fetch_optional(&mut *tx)
                     .await?;
+                    if by_id && matches!(&by_email, Some((_, _, Some(_)))) {
+                        tracing::warn!(
+                            email = %identity.email,
+                            "denied: this address belongs to a different person in the directory"
+                        );
+                        return Err(AppError::Unauthorized);
+                    }
+                    by_email.map(|(id, active, _)| (id, active))
+                }
+            };
 
             match existing {
                 Some((user_id, _)) => {
@@ -579,6 +624,15 @@ pub async fn resolve_user(state: &AppState, identity: &VerifiedIdentity) -> AppR
             }
         }
     };
+
+    // From here on the directory can be asked about this person by id.
+    if state.config.identity.oidc.subject_is_external_id {
+        sqlx::query("UPDATE users SET external_id = $2 WHERE id = $1 AND external_id IS NULL")
+            .bind(user_id)
+            .bind(&identity.subject)
+            .execute(&mut *tx)
+            .await?;
+    }
 
     // Checked last, and on the row rather than on anything the token said, so
     // that a login by someone who has been deprovisioned fails no matter which

@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>VPN access</title>
+<link rel="stylesheet" href="/admin/app.css">
+</head>
+<body>
+<section id="gate" class="gate">
+  <h1>VPN access</h1>
+  <p id="gate-text">Loading…</p>
+  <button id="sign-in" class="primary" hidden>Sign in</button>
+</section>
+
+<div id="app" hidden>
+  <header>
+    <h1 id="product"></h1>
+    <nav aria-label="Sections">
+      <a href="#people">People</a>
+      <a href="#gateways">Gateways</a>
+      <a href="#activity">Activity</a>
+    </nav>
+    <span id="who" class="muted"></span>
+    <button id="chat-toggle" aria-controls="chat" aria-expanded="false" hidden>Assistant</button>
+    <button id="sign-out" class="quiet">Sign out</button>
+  </header>
+
+  <div class="columns">
+    <main>
+      <p id="error" class="notice bad" role="alert" hidden></p>
+      <div id="sync-notice" class="notice" role="status" hidden></div>
+
+      <section id="people" hidden>
+        <dl id="totals" class="totals"></dl>
+        <form id="filters" class="bar" role="search">
+          <input id="search" type="search" placeholder="Name or email" aria-label="Search people">
+          <select id="group" aria-label="Group"></select>
+          <select id="status" aria-label="Status">
+            <option value="">Any status</option>
+            <option value="connected">Connected now</option>
+            <option value="active">Has access</option>
+            <option value="disabled">Access removed</option>
+          </select>
+          <button type="button" id="add" class="primary">Add people</button>
+        </form>
+        <div id="bulk" class="bar bulk" hidden>
+          <strong id="bulk-count"></strong>
+          <button data-bulk="groups">Change groups</button>
+          <button data-bulk="disconnect">End tunnels</button>
+          <button data-bulk="restore">Restore access</button>
+          <button data-bulk="offboard" class="danger">Remove access</button>
+        </div>
+        <div class="scroll">
+          <table>
+            <thead><tr>
+              <th class="check"><input type="checkbox" id="all" aria-label="Select everyone on this page"></th>
+              <th>Person</th><th>Status</th><th>Groups</th><th class="num">Devices</th><th>Last connected</th>
+            </tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <div class="bar pager">
+          <button id="prev">Previous</button>
+          <span id="range" class="muted"></span>
+          <button id="next">Next</button>
+        </div>
+      </section>
+
+      <section id="gateways" hidden>
+        <h2>Gateways</h2>
+        <div class="scroll"><table>
+          <thead><tr><th>Gateway</th><th>State</th><th>Network</th><th>Tunnels</th><th>Address range</th><th></th></tr></thead>
+          <tbody id="gateway-rows"></tbody>
+        </table></div>
+        <h2>Networks</h2>
+        <div class="scroll"><table>
+          <thead><tr><th>Network</th><th>Range</th><th>Addresses in use</th></tr></thead>
+          <tbody id="network-rows"></tbody>
+        </table></div>
+      </section>
+
+      <section id="activity" hidden>
+        <div class="bar">
+          <select id="event-filter" aria-label="Show">
+            <option value="">Everything</option>
+            <option value="decision=deny">Refused</option>
+            <option value="action=user.sign_in">Sign-ins</option>
+            <option value="action=session.create">Connections</option>
+            <option value="action=access.granted">Access granted</option>
+            <option value="action=user.disable">Access removed</option>
+            <option value="action=device.revoke">Devices revoked</option>
+          </select>
+        </div>
+        <div class="scroll"><table>
+          <thead><tr><th>When</th><th>What</th><th>By</th><th>About</th><th>Detail</th></tr></thead>
+          <tbody id="event-rows"></tbody>
+        </table></div>
+      </section>
+    </main>
+
+    <aside id="chat" aria-label="Assistant" hidden>
+      <div class="chat-head">
+        <h2>Assistant</h2>
+        <button id="chat-new" class="quiet">New conversation</button>
+        <button id="chat-close" class="quiet">Close</button>
+      </div>
+      <div id="chat-log" role="log" aria-live="polite"></div>
+      <form id="chat-form">
+        <textarea id="chat-input" rows="3" maxlength="8000" aria-label="Message"
+          placeholder="Give sam@example.com access to staging"></textarea>
+        <button class="primary">Send</button>
+      </form>
+    </aside>
+  </div>
+</div>
+
+<dialog id="dialog" aria-labelledby="dialog-title">
+  <h2 id="dialog-title"></h2>
+  <div id="dialog-body"></div>
+  <p id="dialog-error" class="bad-text" role="alert" hidden></p>
+  <div class="bar end">
+    <button id="dialog-cancel">Cancel</button>
+    <button id="dialog-ok" class="primary"></button>
+  </div>
+</dialog>
+<script type="module" src="/admin/app.js"></script>
+</body>
+</html>

@@ -23,6 +23,46 @@ use uuid::Uuid;
 fn guarded_routes() -> Vec<(Method, String, Option<serde_json::Value>)> {
     let id = Uuid::nil();
     vec![
+        (Method::POST, "/api/v1/sign-out".into(), Some(json!({}))),
+        (Method::GET, "/api/v1/admin/me".into(), None),
+        (Method::GET, "/api/v1/admin/overview".into(), None),
+        (Method::GET, "/api/v1/admin/people".into(), None),
+        (
+            Method::GET,
+            "/api/v1/admin/people/x@example.com".into(),
+            None,
+        ),
+        (Method::GET, "/api/v1/admin/events".into(), None),
+        (
+            Method::POST,
+            "/api/v1/admin/changes".into(),
+            Some(json!({"kind": "offboard", "emails": ["x@example.com"]})),
+        ),
+        (
+            Method::POST,
+            format!("/api/v1/admin/gateways/{id}"),
+            Some(json!({"draining": true})),
+        ),
+        (
+            Method::POST,
+            "/api/v1/admin/directory/sync".into(),
+            Some(json!({})),
+        ),
+        (
+            Method::POST,
+            "/api/v1/assistant/messages".into(),
+            Some(json!({"message": "hello"})),
+        ),
+        (
+            Method::POST,
+            format!("/api/v1/assistant/actions/{id}/confirm"),
+            Some(json!({})),
+        ),
+        (
+            Method::POST,
+            format!("/api/v1/assistant/actions/{id}/reject"),
+            Some(json!({})),
+        ),
         (Method::GET, "/api/v1/users".into(), None),
         (
             Method::POST,

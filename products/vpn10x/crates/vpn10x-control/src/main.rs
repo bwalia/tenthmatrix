@@ -3,7 +3,7 @@ use clap::Parser;
 use std::net::SocketAddr;
 use std::path::PathBuf;
 use tracing_subscriber::{fmt, layer::SubscriberExt, util::SubscriberInitExt, EnvFilter};
-use vpn10x_control::{config, routes, state};
+use vpn10x_control::{config, routes, services, state};
 
 #[derive(Debug, Parser)]
 #[command(name = "vpn10x-control", about = "VPN10x control plane")]
@@ -39,6 +39,7 @@ async fn main() -> anyhow::Result<()> {
     let state = state::AppState::new(cfg).await?;
     state.bootstrap().await?;
 
+    services::reconciler::spawn(state.clone());
     let app = routes::router(state.clone());
     let addr: SocketAddr = state.config.server.listen.parse()?;
     tracing::info!(%addr, "vpn10x-control listening");
