@@ -59,7 +59,15 @@ CP: `POST /api/dns/provision {server_id, profile_id}` → grey CNAME
 `WSLPROXY_TOKEN`/`ADMIN_PASSWORD` secrets; its default runner label isn't
 registered here).
 Live: proxy10x.com (`products/proxy10x/html/`), www.vault10x.com
-(`products/vault10x/www/`). vpn10x.com has no site yet. All three zones are in
+(`products/vault10x/www/`).
+**Releases go through Ring Promoter** too: app `tenthmatrix-product-sites`
+(`https://rp.workstation.co.uk/?app=tenthmatrix-product-sites`), prod ring
+only (Pages has one environment; all sites ship as one artifact). A push to
+main only builds the sites; RP publishes by dispatching
+`products-pages.yml` with `TARGET_ENV=prod`, `IMAGE_TAG=<sha|tag|branch>`, and
+health-checks `https://bwalia.github.io/tenthmatrix/version.json` (the build
+writes `IMAGE_TAG` into it). Seed prod with a commit in the RP UI (production
+password). A hand "Run workflow" is break-glass. vpn10x.com has no site yet. All three zones are in
 Cloudflare.
 
 **Old repos are frozen (2026-10-25).** Actions is off in bwalia/wslvpn,
