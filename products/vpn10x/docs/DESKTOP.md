@@ -11,7 +11,7 @@ The desktop app (`apps/vpn10x-desktop`) is a Tauri window over the CLI:
 
 ```text
 vpn10x-desktop → vpn10x CLI → vpn10x-agent → control plane
-                     ↘ wg-quick (elevated per command)
+                     ↘ wg-quick (elevated once per connection)
 ```
 
 The GUI holds no state. Every field it shows comes from `vpn10x status --json`, and
@@ -32,7 +32,8 @@ also manages [DNS overrides](DNS.md).
 The GUI never runs as root. Connect and disconnect pass `--gui`, which tells the
 agent that there is no terminal for `sudo` to prompt on and it should ask macOS
 for the privilege through Authorization Services instead. Only the `wg-quick`
-invocation (and, for DNS overrides, writing `/etc/resolver`) is elevated.
+invocation, the [helper](CLIENT.md#privilege) that lasts as long as the connection,
+and, for DNS overrides, writing `/etc/resolver` are elevated.
 
 The released app bundles the `vpn10x` CLI at `Contents/MacOS/vpn10x` and uses that
 copy first, so it never runs a different version from whatever is on `PATH`.

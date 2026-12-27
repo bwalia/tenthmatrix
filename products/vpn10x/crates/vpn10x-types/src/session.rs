@@ -32,6 +32,10 @@ pub struct CreateSessionRequest {
     pub device_id: Uuid,
     #[serde(default)]
     pub posture: Vec<crate::device::PostureSignal>,
+    /// Public key of a gateway that stopped answering this device. Another is
+    /// chosen if there is one: the control plane may not have noticed yet.
+    #[serde(default)]
+    pub avoid_gateway: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
@@ -55,7 +59,7 @@ pub struct SessionIdentity {
     pub expires_at: DateTime<Utc>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 pub struct ClientWireGuardConfig {
     pub interface_address: String,
     pub dns: Vec<String>,

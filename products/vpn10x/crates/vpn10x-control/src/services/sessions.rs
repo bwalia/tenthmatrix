@@ -153,7 +153,7 @@ impl SessionService {
         .await?;
         let mut touched = end_without_telling(&mut tx, &previous, "revoked").await?;
 
-        let gateway = pick_gateway(&mut tx, req.network_id).await?;
+        let gateway = pick_gateway(&mut tx, req.network_id, req.avoid_gateway.as_deref()).await?;
         let duration_secs = decision.session_duration_secs.unwrap_or(8 * 3600);
         let expires_at = Utc::now() + Duration::seconds(duration_secs);
         let session_id = Uuid::new_v4();
@@ -504,7 +504,11 @@ pub const GATEWAY_STALE_SECS: i64 = 60;
 /// Load is the live peer count relative to capacity. Two simultaneous connects
 /// may pick the same one and briefly exceed its capacity by a few; capacity is
 /// a planning figure, not a security limit.
-async fn pick_gateway(tx: &mut PgConnection, network_id: Uuid) -> AppResult<PickedGateway> {
+async fn pick_gateway(
+    tx: &mut PgConnection,
+    network_id: Uuid,
+    avoid: Option<&str>,
+) -> AppResult<PickedGateway> {
     let row: Option<(Uuid, String, String, String, Option<IpNetwork>)> = sqlx::query_as(
         r#"
         SELECT g.id, g.name, g.public_key, g.endpoint, g.address_pool
@@ -515,12 +519,13 @@ async fn pick_gateway(tx: &mut PgConnection, network_id: Uuid) -> AppResult<Pick
         WHERE g.network_id = $1 AND NOT g.draining AND g.healthy
           AND g.last_heartbeat_at > NOW() - make_interval(secs => $2)
           AND load.peers < g.capacity
-        ORDER BY load.peers::float8 / g.capacity, random()
+        ORDER BY g.public_key IS NOT DISTINCT FROM $3, load.peers::float8 / g.capacity, random()
         LIMIT 1
         "#,
     )
     .bind(network_id)
     .bind(GATEWAY_STALE_SECS as f64)
+    .bind(avoid)
     .fetch_optional(tx)
     .await?;
     row.map(|r| PickedGateway {

@@ -1,16 +1,12 @@
 import Foundation
 
-/// What the app hands the tunnel extension to bring an interface up.
+/// Everything needed to bring an interface up: the gateway's answer, and the
+/// device key that goes with it.
 ///
-/// The two processes do not share memory, so this is the whole contract between
-/// them: the gateway's answer, and the device key that goes with it. It travels
-/// as JSON in the tunnel's provider configuration.
-///
-/// It is validated here rather than in the extension. The extension runs with
-/// no user in front of it, sometimes while the screen is locked, and cannot
-/// report anything better than a failure to start — whereas the app can say
-/// what is wrong at the moment someone pressed Connect. So anything that can be
-/// checked before the tunnel starts is checked before the tunnel starts.
+/// The app opens the first session, because it has a person in front of it to
+/// tell when that fails, and passes this to the extension as a start option.
+/// It holds the private key, so it is never written to the system's VPN
+/// preferences; the extension opens every later session itself.
 ///
 /// This type deliberately does not mention WireGuardKit. That package links a
 /// Go static library with no simulator slice, and keeping it on the far side of
@@ -19,9 +15,11 @@ public struct TunnelRequest: Codable, Sendable, Equatable {
     public let config: ClientWireGuardConfig
     public let privateKey: String
     public let networkName: String
+    public let sessionId: UUID?
+    public let expiresAt: Date
 
-    /// The key under which this travels in `providerConfiguration`.
-    public static let providerConfigurationKey = "tunnel-request"
+    /// The key under which this travels in the tunnel's start options.
+    public static let startOption = "tunnel-request"
 
     public enum ValidationError: Error, LocalizedError, Equatable {
         case missingPrivateKey
@@ -49,7 +47,9 @@ public struct TunnelRequest: Codable, Sendable, Equatable {
     public init(
         config: ClientWireGuardConfig,
         privateKey: String,
-        networkName: String
+        networkName: String,
+        sessionId: UUID? = nil,
+        expiresAt: Date = .distantFuture
     ) throws {
         guard !privateKey.isEmpty else { throw ValidationError.missingPrivateKey }
         guard !config.interfaceAddress.isEmpty else { throw ValidationError.emptyInterfaceAddress }
@@ -58,6 +58,8 @@ public struct TunnelRequest: Codable, Sendable, Equatable {
         self.config = config
         self.privateKey = privateKey
         self.networkName = networkName
+        self.sessionId = sessionId
+        self.expiresAt = expiresAt
     }
 
     public func encoded() throws -> Data {

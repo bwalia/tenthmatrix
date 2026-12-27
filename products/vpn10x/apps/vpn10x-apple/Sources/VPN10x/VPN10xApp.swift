@@ -4,6 +4,7 @@ import VPN10xKit
 @main
 struct VPN10xApp: App {
     @State private var model = AppModel()
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         #if os(macOS)
@@ -15,11 +16,17 @@ struct VPN10xApp: App {
                 .frame(minWidth: 380, minHeight: 520)
         }
         .defaultSize(width: 420, height: 640)
+        .onChange(of: scenePhase) { _, now in
+            if now == .active { Task { await model.resume() } }
+        }
         #else
         WindowGroup {
             ContentView()
                 .environment(model)
                 .task { await model.start() }
+        }
+        .onChange(of: scenePhase) { _, now in
+            if now == .active { Task { await model.resume() } }
         }
         #endif
 
@@ -44,13 +51,12 @@ struct MenuBarContent: View {
     var body: some View {
         Text("VPN10x: \(model.tunnelStatus.label)")
         if let state = model.sessionState, model.tunnelStatus == .connected {
-            Text("\(state.networkName) · \(state.assignedIP)")
+            Text("\(state.networkName) · \(state.assignedIp)")
         }
         Divider()
         if model.phase == .signedIn {
-            if model.tunnelStatus == .connected {
+            if model.tunnelStatus == .connected || model.tunnelStatus.isBusy {
                 Button("Disconnect") { Task { await model.disconnect() } }
-                    .disabled(model.busy)
             } else {
                 Button("Connect\(model.selectedNetwork.map { " to \($0.name)" } ?? "")") {
                     Task { await model.connect() }

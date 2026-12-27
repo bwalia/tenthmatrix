@@ -422,6 +422,9 @@ function renderAll(status) {
   el("no-cli").hidden = true;
   el("app").hidden = false;
 
+  // The agent's own words: reconnecting, or why access ended.
+  el("notice").hidden = !status.notice;
+  el("notice").textContent = status.notice ?? "";
   const warning = otherVpnWarning(status);
   el("other-vpn").hidden = !warning;
   el("other-vpn").textContent = warning ?? "";

@@ -131,19 +131,62 @@ public actor ControlPlaneClient {
         _ = try await sendRaw("api/v1/sessions/\(id.uuidString.lowercased())", method: "DELETE")
     }
 
+    /// End this sign-in on the control plane too.
+    public func signOut() async throws {
+        _ = try await sendRaw("api/v1/sign-out", method: "POST", payload: Data("{}".utf8))
+    }
+
+    // MARK: - Administrators
+
+    /// Nil for anyone who is not an administrator, and for older control planes.
+    public func administrator() async throws -> Administrator? {
+        do {
+            return try await send("api/v1/admin/me", method: "GET")
+        } catch ClientError.http(let status, _) where [401, 403, 404].contains(status) {
+            return nil
+        }
+    }
+
+    public func ask(_ message: String, conversation: UUID?) async throws -> AssistantReply {
+        var body = ["message": message]
+        if let conversation { body["conversation_id"] = conversation.uuidString.lowercased() }
+        return try await send(
+            "api/v1/assistant/messages", method: "POST", body: body, timeout: Self.assistantTimeout
+        )
+    }
+
+    public func confirm(_ proposal: UUID) async throws -> Proposal {
+        try await send(
+            "api/v1/assistant/actions/\(proposal.uuidString.lowercased())/confirm",
+            method: "POST", body: [:], timeout: Self.assistantTimeout
+        )
+    }
+
+    public func reject(_ proposal: UUID) async throws {
+        _ = try await sendRaw(
+            "api/v1/assistant/actions/\(proposal.uuidString.lowercased())/reject",
+            method: "POST", payload: Data("{}".utf8)
+        )
+    }
+
+    /// Longer than the control plane allows itself, so its explanation arrives.
+    private static let assistantTimeout: TimeInterval = 190
+
     // MARK: - Plumbing
 
     private func send<Response: Decodable>(
         _ path: String,
         method: String,
         body: [String: String]? = nil,
-        authenticated: Bool = true
+        authenticated: Bool = true,
+        timeout: TimeInterval = 20
     ) async throws -> Response {
         let data = try await sendRaw(
             path,
             method: method,
             payload: body.map { try! JSONSerialization.data(withJSONObject: $0) },
-            authenticated: authenticated
+            authenticated: authenticated,
+            timeout: timeout
         )
         return try Wire.decoder().decode(Response.self, from: data)
     }
@@ -166,13 +209,15 @@ public actor ControlPlaneClient {
         _ path: String,
         method: String,
         payload: Data? = nil,
-        authenticated: Bool = true
+        authenticated: Bool = true,
+        timeout: TimeInterval = 20
     ) async throws -> Data {
         guard let url = URL(string: path, relativeTo: baseURL) else {
             throw ClientError.badURL(path)
         }
         var request = URLRequest(url: url)
         request.httpMethod = method
+        request.timeoutInterval = timeout
         if let payload {
             request.httpBody = payload
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")

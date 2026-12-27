@@ -426,6 +426,32 @@ async fn connects_go_to_gateways_that_can_take_them(pool: PgPool) {
     }
 }
 
+/// A device notices a dead gateway before the control plane does. Sending it
+/// straight back there would only make it wait again.
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_device_is_not_sent_back_to_the_gateway_that_failed_it(pool: PgPool) {
+    let w = world(pool).await;
+    w.gateway("a").await;
+    let (_, token, device) = w.staff("asha@example.com").await;
+    let avoiding = |key: &'static str| {
+        post(
+            "/api/v1/sessions",
+            json!({ "device_id": device, "network_id": w.network, "avoid_gateway": key }),
+        )
+        .with_token(&token)
+        .send(&w.app)
+    };
+    // The only gateway is still better than none.
+    let (status, body) = avoiding("a").await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+
+    w.gateway("b").await;
+    for (dead, other) in [("a", "b"), ("b", "a")].repeat(5) {
+        let (_, body) = avoiding(dead).await;
+        assert_eq!(body["wireguard"]["peer_public_key"], other);
+    }
+}
+
 /// A gateway fails and everybody reconnects at once, crossing over in both
 /// directions. None of them may be refused for getting in another's way.
 #[sqlx::test(migrations = "../../migrations")]
@@ -484,7 +510,8 @@ async fn a_gateway_hands_out_only_its_own_range(pool: PgPool) {
             .unwrap()
             .parse()
             .unwrap();
-        assert!(last > 128, "{ip}");
+        // A slice of the network, not a subnet: its first address is usable.
+        assert!(last >= 128, "{ip}");
     }
 }
 

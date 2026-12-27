@@ -12,6 +12,9 @@ use crate::tunnel::TunnelState;
 /// second profile, never touches the user's real one.
 pub const DATA_DIR_ENV: &str = "VPN10X_DATA_DIR";
 
+/// Where the key was when there was one per machine rather than per person.
+pub(crate) const LEGACY_KEY: &str = "wg.private";
+
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct AgentState {
     pub control_url: String,
@@ -19,12 +22,20 @@ pub struct AgentState {
     pub email: Option<String>,
     pub user_id: Option<Uuid>,
     pub device_id: Option<Uuid>,
+    /// Whose device `device_id` is. A WireGuard key belongs to the person who
+    /// registered it, so someone else signing in here is another device.
+    #[serde(default)]
+    pub device_user: Option<Uuid>,
     pub device_name: Option<String>,
     pub wireguard_public_key: Option<String>,
     pub session: Option<Session>,
     pub wireguard: Option<ClientWireGuardConfig>,
     #[serde(default)]
     pub network_name: Option<String>,
+    /// What the person should know about the connection: that it is being
+    /// restored, or why it ended.
+    #[serde(default)]
+    pub notice: Option<String>,
     /// An imported WireGuard config. While there is one, Connect uses it and
     /// the control plane is not involved.
     #[serde(default)]
@@ -51,6 +62,7 @@ pub struct AgentStatus {
     pub product: String,
     pub mode: Mode,
     pub control_url: String,
+    pub notice: Option<String>,
     pub profile: Option<DirectProfile>,
     /// Every imported profile, for the tunnel list. `profile` is the active one.
     pub profiles: Vec<DirectProfile>,
@@ -126,7 +138,17 @@ impl AgentState {
             });
         }
         let raw = std::fs::read_to_string(&path)?;
-        Ok(serde_json::from_str(&raw)?)
+        let mut state: Self = serde_json::from_str(&raw)?;
+        // Before `device_user` was recorded, the device was whoever's was
+        // signed in.
+        if state.device_id.is_some() && state.device_user.is_none() {
+            state.device_user = state.user_id;
+            let keys = Self::keystore_dir()?;
+            if state.user_id.is_some() && keys.join(LEGACY_KEY).exists() {
+                std::fs::rename(keys.join(LEGACY_KEY), keys.join(state.key_name()))?;
+            }
+        }
+        Ok(state)
     }
 
     pub fn save(&self) -> Result<()> {
@@ -149,15 +171,12 @@ impl AgentState {
     pub fn set_control_url(&mut self, url: &str) -> Result<()> {
         let url = validate_control_url(url)?;
         if url != self.control_url {
-            self.access_token = None;
-            self.email = None;
-            self.user_id = None;
+            self.forget_sign_in();
+            self.end_session();
             self.device_id = None;
+            self.device_user = None;
             self.device_name = None;
             self.wireguard_public_key = None;
-            self.session = None;
-            self.wireguard = None;
-            self.network_name = None;
             self.control_url = url;
         }
         Ok(())
@@ -175,6 +194,14 @@ impl AgentState {
         let dir = Self::data_dir()?.join("keys");
         std::fs::create_dir_all(&dir)?;
         Ok(dir)
+    }
+
+    /// The file holding the signed-in person's WireGuard key.
+    pub fn key_name(&self) -> String {
+        match self.user_id {
+            Some(user) => format!("wg-{user}.private"),
+            None => LEGACY_KEY.into(),
+        }
     }
 
     /// Build a status report.
@@ -214,6 +241,7 @@ impl AgentState {
             product: "VPN10x".into(),
             mode,
             control_url: self.control_url.clone(),
+            notice: self.notice.clone(),
             profile: self.profile.clone(),
             profiles: {
                 let mut all = self.profiles.clone();
@@ -280,30 +308,52 @@ impl AgentState {
             .wireguard
             .as_ref()
             .context("no wireguard config; connect first")?;
-        // An empty `DNS =` is not "no DNS" to every wg-quick; leave the line
-        // out and the system resolver is left alone.
-        let dns = if wg.dns.is_empty() {
-            String::new()
-        } else {
-            format!("DNS = {}\n", wg.dns.join(", "))
-        };
-        Ok(format!(
-            "[Interface]\nPrivateKey = {}\nAddress = {}\n{}\n[Peer]\nPublicKey = {}\nEndpoint = {}\nAllowedIPs = {}\nPersistentKeepalive = {}\n",
-            private_key.trim(),
-            wg.interface_address,
-            dns,
-            wg.peer_public_key,
-            wg.peer_endpoint,
-            wg.allowed_ips.join(", "),
-            wg.persistent_keepalive
-        ))
+        Ok(render_wg_config(wg, private_key))
+    }
+
+    /// The signed-in person's WireGuard key.
+    pub fn private_key(&self) -> Result<String> {
+        let key = std::fs::read_to_string(Self::keystore_dir()?.join(self.key_name()))
+            .context("missing private key")?;
+        Ok(key.trim().to_string())
     }
 
     pub fn write_wg_config(&self, path: &Path) -> Result<()> {
-        let privkey = std::fs::read_to_string(Self::keystore_dir()?.join("wg.private"))
-            .context("missing private key")?;
-        write_private_file(path, &self.render_wg_config(&privkey)?)
+        write_private_file(path, &self.render_wg_config(&self.private_key()?)?)
     }
+
+    pub fn end_session(&mut self) {
+        self.session = None;
+        self.wireguard = None;
+        self.network_name = None;
+        self.notice = None;
+    }
+
+    pub fn forget_sign_in(&mut self) {
+        self.access_token = None;
+        self.email = None;
+        self.user_id = None;
+    }
+}
+
+pub(crate) fn render_wg_config(wg: &ClientWireGuardConfig, private_key: &str) -> String {
+    // An empty `DNS =` is not "no DNS" to every wg-quick; leave the line
+    // out and the system resolver is left alone.
+    let dns = if wg.dns.is_empty() {
+        String::new()
+    } else {
+        format!("DNS = {}\n", wg.dns.join(", "))
+    };
+    format!(
+        "[Interface]\nPrivateKey = {}\nAddress = {}\n{}\n[Peer]\nPublicKey = {}\nEndpoint = {}\nAllowedIPs = {}\nPersistentKeepalive = {}\n",
+        private_key.trim(),
+        wg.interface_address,
+        dns,
+        wg.peer_public_key,
+        wg.peer_endpoint,
+        wg.allowed_ips.join(", "),
+        wg.persistent_keepalive
+    )
 }
 
 /// Write a file only its owner can read.

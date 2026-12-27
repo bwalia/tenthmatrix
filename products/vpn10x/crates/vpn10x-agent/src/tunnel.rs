@@ -433,6 +433,7 @@ pub async fn up_with_hint(conf: &Path, escalation: Escalation, hint: &str) -> Re
     }
     #[cfg(not(windows))]
     {
+        crate::helper::down().await?;
         let wg = WgQuick::locate()?;
         let mut steps = Vec::new();
         if state().is_up() {
@@ -473,6 +474,10 @@ pub async fn down(conf: &Path, escalation: Escalation) -> Result<()> {
     }
     #[cfg(not(windows))]
     {
+        // The helper that brought it up can take it down without asking.
+        if crate::helper::down().await? {
+            return Ok(());
+        }
         ensure_conf(conf)?;
         let wg = WgQuick::locate()?;
         let steps = [wg.step(Action::Down, conf)];

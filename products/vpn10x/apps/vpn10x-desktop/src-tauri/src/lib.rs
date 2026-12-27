@@ -251,7 +251,7 @@ async fn opsapi_verify_code(
 
 #[tauri::command]
 async fn sign_out() -> Result<serde_json::Value, CliError> {
-    run(&["logout"]).await?;
+    run(&["logout", "--gui"]).await?;
     status().await
 }
 
