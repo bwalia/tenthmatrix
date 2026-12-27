@@ -1,0 +1,115 @@
+@use '../../styles/mixins' as *;
+
+.total {
+  margin: 0;
+  font-family: var(--tm-font-mono);
+  font-size: var(--tm-text-xs);
+  color: var(--tm-text-subtle);
+}
+
+.filters {
+  display: grid;
+  gap: var(--tm-space-3);
+  width: 100%;
+}
+
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tm-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.layout {
+  @include container(var(--tm-container));
+  display: grid;
+  gap: var(--tm-space-12);
+  padding-block: clamp(2rem, 1.4rem + 2.4vw, 3.5rem) var(--tm-space-section);
+
+  @include up($bp-lg) {
+    grid-template-columns: minmax(0, 1fr) 300px;
+  }
+
+  @include up($bp-xl) {
+    gap: var(--tm-space-16);
+  }
+}
+
+.main {
+  display: grid;
+  gap: var(--tm-space-8);
+  min-width: 0;
+  align-content: start;
+}
+
+.posts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-width: var(--tm-measure);
+}
+
+.post {
+  display: grid;
+  gap: var(--tm-space-2);
+  padding-block: var(--tm-space-5);
+  border-top: 1px solid var(--tm-line);
+
+  &:first-child {
+    padding-top: 0;
+    border-top: 0;
+  }
+}
+
+.date {
+  font-family: var(--tm-font-mono);
+  font-size: var(--tm-text-xs);
+  color: var(--tm-text-subtle);
+}
+
+.title {
+  @include heading(var(--tm-text-lg));
+  color: var(--tm-text);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--tm-accent);
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tm-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sidebar {
+  min-width: 0;
+  padding-top: var(--tm-space-8);
+  border-top: 1px solid var(--tm-line);
+
+  @include up($bp-lg) {
+    padding-top: 0;
+    border-top: 0;
+  }
+}
+
+.sidebarSticky {
+  @include up($bp-lg) {
+    position: sticky;
+    top: calc(var(--tm-header-h) + var(--tm-space-8));
+    max-height: calc(100vh - var(--tm-header-h) - var(--tm-space-8));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-inline-end: var(--tm-space-2);
+  }
+}

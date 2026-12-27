@@ -16,20 +16,21 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  border-left: 1px solid var(--tm-line);
+  border-inline-start: 1px solid var(--tm-line);
 }
 
 .sub .link {
-  padding-left: var(--tm-space-6);
+  padding-inline-start: var(--tm-space-6);
   font-size: var(--tm-text-xs);
 }
 
 .link {
   position: relative;
   display: block;
-  padding: 0.4rem 0 0.4rem var(--tm-space-4);
-  margin-left: -1px;
-  border-left: 2px solid transparent;
+  padding-block: 0.4rem;
+  padding-inline: var(--tm-space-4) 0;
+  margin-inline-start: -1px;
+  border-inline-start: 2px solid transparent;
   color: var(--tm-text-muted);
   font-size: var(--tm-text-sm);
   line-height: 1.4;
@@ -42,9 +43,9 @@
     color: var(--tm-text);
   }
 
-  &[aria-current='location'] {
+  &[aria-current='true'] {
     color: var(--tm-accent);
-    border-left-color: var(--tm-accent);
+    border-inline-start-color: var(--tm-accent);
     font-weight: var(--tm-weight-medium);
   }
 
@@ -57,7 +58,14 @@
   max-height: calc(100vh - var(--tm-header-h) - var(--tm-space-16));
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding-right: var(--tm-space-2);
+  padding-inline-end: var(--tm-space-2);
+}
+
+.section {
+  // Inside the blog sidebar: the sidebar itself scrolls, so no own max-height.
+  .list {
+    max-height: none;
+  }
 }
 
 .inline {

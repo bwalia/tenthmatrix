@@ -188,6 +188,24 @@ export async function getPostListPage({ page = 1, tag = '', category = CAT } = {
 }
 
 /**
+ * Every published post summary (newest first) for the archive sidebar and
+ * archive pages. Same sources as the listings: committed pages/*.json, plus
+ * the CMS overlay (tagged `cms-posts`, so /api/revalidate refreshes counts).
+ */
+export async function getAllPostSummaries({ category = CAT } = {}) {
+  const staticAll = loadAllStaticSummaries();
+  if (!CMS_ENABLED) return staticAll;
+  try {
+    const cmsAll = await loadAllCmsSummaries({ category });
+    if (!OVERLAY) return cmsAll.length ? [...cmsAll].sort(byPublishedDesc) : staticAll;
+    return mergeSummaries(staticAll, cmsAll);
+  } catch (e) {
+    console.warn(`cms.getAllPostSummaries fallback: ${e.message}`);
+    return staticAll;
+  }
+}
+
+/**
  * Server-side search over published CMS posts → { results, page, totalPages, total }.
  * Overlay mode also includes matching git listing metas so committed posts stay
  * findable when the API is down or incomplete.
